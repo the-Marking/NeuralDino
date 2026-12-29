@@ -1,0 +1,145 @@
+{
+  "skills": {
+    "caveman": {
+      "commit": "c5fea1e0b4f1a619f1c92f0ca5faa78d746bff97",
+      "computedHash": "b51af74aacdadbc3c2d6bb79f05db58dc521854b87f7ffabd48faf286a81ed31",
+      "skillPath": "skills/caveman/SKILL.md",
+      "source": "JuliusBrussee/caveman",
+      "sourceType": "github"
+    },
+    "find-skills": {
+      "commit": "d6a9216cb6f70efaec9906aa923dd4a3d4b1f5a3",
+      "computedHash": "7bc223e2aafbdbf6e50ea243ba6ef67fe432bb069ab439fea0390795dac0bf7f",
+      "skillPath": "skills/find-skills/SKILL.md",
+      "source": "vercel-labs/skills",
+      "sourceType": "github"
+    },
+    "frontend-design": {
+      "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+      "computedHash": "83485963700bcf11d5bf78118facb301676b69d918fee2e45a95e7f1a2840f6c",
+      "skillPath": "skills/frontend-design/SKILL.md",
+      "source": "anthropics/skills",
+      "sourceType": "github"
+    },
+    "glassmorphism": {
+      "commit": "f631a09b4fcc0166f2e2c1a8c81906ef680c57e8",
+      "computedHash": "faa5a8716e4b6f7ce2257502a3d8fede3c07c3419330445cc4425604a1b77da2",
+      "skillPath": "skills/glassmorphism/SKILL.md",
+      "source": "bergside/awesome-design-skills",
+      "sourceType": "github"
+    },
+    "grill-me": {
+      "commit": "26fa27ad68141638ee4bc87a99b37dbca79a13da",
+      "computedHash": "ab1acb9fbd9eaee03da254abb8a8de228d1e7a07475fe959da4a5eefa34ea4b9",
+      "skillPath": "skills/productivity/grill-me/SKILL.md",
+      "source": "mattpocock/skills",
+      "sourceType": "github"
+    },
+    "grilling": {
+      "commit": "26fa27ad68141638ee4bc87a99b37dbca79a13da",
+      "computedHash": "d5a97de4772ce8bd340be2870235fe94a0c97ec19cfb33f1d9459d59a9dbbd40",
+      "skillPath": "skills/productivity/grilling/SKILL.md",
+      "source": "mattpocock/skills",
+      "sourceType": "github"
+    },
+    "gsap-core": {
+      "commit": "aed9cfd3277740755f6bfc1155c7aa645403b760",
+      "computedHash": "dfc8ba849fa8b81c8cc60964ee2a5fa8db4b2a2611801cf549a5b267b8284fa5",
+      "skillPath": "skills/gsap-core/SKILL.md",
+      "source": "greensock/gsap-skills",
+      "sourceType": "github"
+    },
+    "gsap-frameworks": {
+      "commit": "aed9cfd3277740755f6bfc1155c7aa645403b760",
+      "computedHash": "25f2f1f85c3d7a6431623c50e894af58213cc96d4e6660564be80ca011b883f6",
+      "skillPath": "skills/gsap-frameworks/SKILL.md",
+      "source": "greensock/gsap-skills",
+      "sourceType": "github"
+    },
+    "gsap-performance": {
+      "commit": "aed9cfd3277740755f6bfc1155c7aa645403b760",
+      "computedHash": "4dd4382cad329927a248fbe55c426901f2bf4f5c598db6ef5ec38c19861b829f",
+      "skillPath": "skills/gsap-performance/SKILL.md",
+      "source": "greensock/gsap-skills",
+      "sourceType": "github"
+    },
+    "gsap-plugins": {
+      "commit": "aed9cfd3277740755f6bfc1155c7aa645403b760",
+      "computedHash": "328b52a98e9704c0349ba2cee23a6a92376c06b6b1fd3e60e5c20395b55e25e8",
+      "skillPath": "skills/gsap-plugins/SKILL.md",
+      "source": "greensock/gsap-skills",
+      "sourceType": "github"
+    },
+    "gsap-react": {
+      "commit": "aed9cfd3277740755f6bfc1155c7aa645403b760",
+      "computedHash": "35fd08f2cbfc945f1a8cdd39e232882a19e27781a4043ee1bc71f65432f03389",
+      "skillPath": "skills/gsap-react/SKILL.md",
+      "source": "greensock/gsap-skills",
+      "sourceType": "github"
+    },
+    "gsap-scrolltrigger": {
+      "commit": "aed9cfd3277740755f6bfc1155c7aa645403b760",
+      "computedHash": "c29c5a0fb1506a7f577fe68282eafc6df14b8d2b8ecd24f1f05836f5a0957b67",
+      "skillPath": "skills/gsap-scrolltrigger/SKILL.md",
+      "source": "greensock/gsap-skills",
+      "sourceType": "github"
+    },
+    "gsap-timeline": {
+      "commit": "aed9cfd3277740755f6bfc1155c7aa645403b760",
+      "computedHash": "622140f48b7aa6bcf2f4d4c050b8fa20effa533688a1650854f5ffc1be169a0b",
+      "skillPath": "skills/gsap-timeline/SKILL.md",
+      "source": "greensock/gsap-skills",
+      "sourceType": "github"
+    },
+    "gsap-utils": {
+      "commit": "aed9cfd3277740755f6bfc1155c7aa645403b760",
+      "computedHash": "d05b56284eea0118d481b8c673aff27cae66199282995bfe78315785f561002d",
+      "skillPath": "skills/gsap-utils/SKILL.md",
+      "source": "greensock/gsap-skills",
+      "sourceType": "github"
+    },
+    "minimal": {
+      "commit": "f631a09b4fcc0166f2e2c1a8c81906ef680c57e8",
+      "computedHash": "5a28eb85c981007fb61b0b2be5b5fe329bd435e7262ee3db541e41cc3a63f15a",
+      "skillPath": "skills/minimal/SKILL.md",
+      "source": "bergside/awesome-design-skills",
+      "sourceType": "github"
+    },
+    "ponytail": {
+      "commit": "c01848810e995f356b91dfcf5d1d24fa8c5dda67",
+      "computedHash": "56d72677aca02689ac89bd48734e8c19b40ab86716d1257eaf5f1238b43cda6b",
+      "skillPath": "skills/ponytail/SKILL.md",
+      "source": "DietrichGebert/ponytail",
+      "sourceType": "github"
+    },
+    "retro": {
+      "commit": "f631a09b4fcc0166f2e2c1a8c81906ef680c57e8",
+      "computedHash": "a5405dfa056ab7b430c09e8e214388a27bcf82d56f1557bd327ff72c97f7968d",
+      "skillPath": "skills/retro/SKILL.md",
+      "source": "bergside/awesome-design-skills",
+      "sourceType": "github"
+    },
+    "ui-ux-pro-max": {
+      "commit": "dc798091282c826f85948d65968ac75492e62b9d",
+      "computedHash": "587e5d39a5acee5fa6405752bf4defa79c277e6a56b7e3febc64c700b8d606f1",
+      "skillPath": ".claude/skills/ui-ux-pro-max/SKILL.md",
+      "source": "nextlevelbuilder/ui-ux-pro-max-skill",
+      "sourceType": "github"
+    },
+    "unslop": {
+      "commit": "86c7e48a902b3ebab404a79489efdf16ae068773",
+      "computedHash": "3f6b03fb1de57e2e2fca0adb30f6c5329e3150cbb90c41d3efe3cc6b422e8d0f",
+      "skillPath": "skills/unslop/SKILL.md",
+      "source": "heydamir/unslop",
+      "sourceType": "github"
+    },
+    "video-lens": {
+      "commit": "d89286fb2d7db49b307d2ab3b015f4f1054370d4",
+      "computedHash": "36aa58183b1cb0ebfc2d9eebedd2b97a888d4de1a926d5bbec6f67bc7cd4f395",
+      "skillPath": "skills/video-lens/SKILL.md",
+      "source": "kar2phi/video-lens",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

@@ -1,0 +1,594 @@
+[
+  {
+    "item_id": 8001,
+    "id": "oak_buckler",
+    "name": "Oak Buckler",
+    "shape": "buckler",
+    "type": "shield",
+    "rarity": "common",
+    "required_level": 1,
+    "defense": 6,
+    "element": null,
+    "sell_price": 80,
+    "description": "A small round shield of oak with an iron rim. Light enough to punch with.",
+    "icon": "icons/oak_buckler.png",
+    "icon_2x": "icons_2x/oak_buckler.png",
+    "sprite": "sprites/oak_buckler.png",
+    "sprite_2x": "sprites_2x/oak_buckler.png",
+    "anim": {
+      "atlas": "atlas/fusion_shields_shine.png",
+      "atlas_noshadow": "atlas/fusion_shields_shine_noshadow.png",
+      "tag": "oak_buckler",
+      "row": 0,
+      "frames": 6,
+      "frame_size": [
+        32,
+        32
+      ]
+    },
+    "grip_pivot": [
+      15.5,
+      13.5
+    ],
+    "tip": [
+      8.5,
+      19.5
+    ],
+    "blade_angle_deg": 0
+  },
+  {
+    "item_id": 8002,
+    "id": "iron_kite",
+    "name": "Iron Kite",
+    "shape": "kite shield",
+    "type": "shield",
+    "rarity": "common",
+    "required_level": 8,
+    "defense": 12,
+    "element": null,
+    "sell_price": 300,
+    "description": "A tall teardrop of iron that covers a rider from shoulder to knee.",
+    "icon": "icons/iron_kite.png",
+    "icon_2x": "icons_2x/iron_kite.png",
+    "sprite": "sprites/iron_kite.png",
+    "sprite_2x": "sprites_2x/iron_kite.png",
+    "anim": {
+      "atlas": "atlas/fusion_shields_shine.png",
+      "atlas_noshadow": "atlas/fusion_shields_shine_noshadow.png",
+      "tag": "iron_kite",
+      "row": 1,
+      "frames": 6,
+      "frame_size": [
+        32,
+        32
+      ]
+    },
+    "grip_pivot": [
+      15.5,
+      14.5
+    ],
+    "tip": [
+      14.5,
+      24.5
+    ],
+    "blade_angle_deg": 0
+  },
+  {
+    "item_id": 8003,
+    "id": "crusader_heater",
+    "name": "Crusader Heater",
+    "shape": "heater shield",
+    "type": "shield",
+    "rarity": "uncommon",
+    "required_level": 15,
+    "defense": 16,
+    "element": "holy",
+    "sell_price": 700,
+    "description": "A white heater shield with a red cross. Knights paint it before every war.",
+    "icon": "icons/crusader_heater.png",
+    "icon_2x": "icons_2x/crusader_heater.png",
+    "sprite": "sprites/crusader_heater.png",
+    "sprite_2x": "sprites_2x/crusader_heater.png",
+    "anim": {
+      "atlas": "atlas/fusion_shields_shine.png",
+      "atlas_noshadow": "atlas/fusion_shields_shine_noshadow.png",
+      "tag": "crusader_heater",
+      "row": 2,
+      "frames": 6,
+      "frame_size": [
+        32,
+        32
+      ]
+    },
+    "grip_pivot": [
+      15.5,
+      13.5
+    ],
+    "tip": [
+      11.5,
+      21.5
+    ],
+    "blade_angle_deg": 0
+  },
+  {
+    "item_id": 8004,
+    "id": "bulwark_tower",
+    "name": "Bulwark Tower",
+    "shape": "tower shield",
+    "type": "shield",
+    "rarity": "uncommon",
+    "required_level": 20,
+    "defense": 24,
+    "element": null,
+    "sell_price": 900,
+    "description": "A door with a handle. Stand behind it and let the arrows fall.",
+    "icon": "icons/bulwark_tower.png",
+    "icon_2x": "icons_2x/bulwark_tower.png",
+    "sprite": "sprites/bulwark_tower.png",
+    "sprite_2x": "sprites_2x/bulwark_tower.png",
+    "anim": {
+      "atlas": "atlas/fusion_shields_shine.png",
+      "atlas_noshadow": "atlas/fusion_shields_shine_noshadow.png",
+      "tag": "bulwark_tower",
+      "row": 3,
+      "frames": 6,
+      "frame_size": [
+        32,
+        32
+      ]
+    },
+    "grip_pivot": [
+      15.5,
+      14.5
+    ],
+    "tip": [
+      9.5,
+      25.5
+    ],
+    "blade_angle_deg": 0
+  },
+  {
+    "item_id": 8005,
+    "id": "longship_round",
+    "name": "Longship Round",
+    "shape": "viking round shield",
+    "type": "shield",
+    "rarity": "common",
+    "required_level": 6,
+    "defense": 10,
+    "element": null,
+    "sell_price": 200,
+    "description": "Painted planks, an iron boss and a hundred dents from shield walls.",
+    "icon": "icons/longship_round.png",
+    "icon_2x": "icons_2x/longship_round.png",
+    "sprite": "sprites/longship_round.png",
+    "sprite_2x": "sprites_2x/longship_round.png",
+    "anim": {
+      "atlas": "atlas/fusion_shields_shine.png",
+      "atlas_noshadow": "atlas/fusion_shields_shine_noshadow.png",
+      "tag": "longship_round",
+      "row": 4,
+      "frames": 6,
+      "frame_size": [
+        32,
+        32
+      ]
+    },
+    "grip_pivot": [
+      15.5,
+      13.5
+    ],
+    "tip": [
+      7.5,
+      21.5
+    ],
+    "blade_angle_deg": 0
+  },
+  {
+    "item_id": 8006,
+    "id": "legion_scutum",
+    "name": "Legion Scutum",
+    "shape": "scutum",
+    "type": "shield",
+    "rarity": "uncommon",
+    "required_level": 14,
+    "defense": 18,
+    "element": null,
+    "sell_price": 650,
+    "description": "A curved red rectangle with golden wings. A wall when many stand together.",
+    "icon": "icons/legion_scutum.png",
+    "icon_2x": "icons_2x/legion_scutum.png",
+    "sprite": "sprites/legion_scutum.png",
+    "sprite_2x": "sprites_2x/legion_scutum.png",
+    "anim": {
+      "atlas": "atlas/fusion_shields_shine.png",
+      "atlas_noshadow": "atlas/fusion_shields_shine_noshadow.png",
+      "tag": "legion_scutum",
+      "row": 5,
+      "frames": 6,
+      "frame_size": [
+        32,
+        32
+      ]
+    },
+    "grip_pivot": [
+      15.5,
+      13.5
+    ],
+    "tip": [
+      7.5,
+      25.5
+    ],
+    "blade_angle_deg": 0
+  },
+  {
+    "item_id": 8007,
+    "id": "thorn_targe",
+    "name": "Thorn Targe",
+    "shape": "spiked targe",
+    "type": "shield",
+    "rarity": "uncommon",
+    "required_level": 16,
+    "defense": 14,
+    "element": null,
+    "sell_price": 750,
+    "description": "A leather targe ringed with iron spikes. Blocking is also attacking.",
+    "icon": "icons/thorn_targe.png",
+    "icon_2x": "icons_2x/thorn_targe.png",
+    "sprite": "sprites/thorn_targe.png",
+    "sprite_2x": "sprites_2x/thorn_targe.png",
+    "anim": {
+      "atlas": "atlas/fusion_shields_shine.png",
+      "atlas_noshadow": "atlas/fusion_shields_shine_noshadow.png",
+      "tag": "thorn_targe",
+      "row": 6,
+      "frames": 6,
+      "frame_size": [
+        32,
+        32
+      ]
+    },
+    "grip_pivot": [
+      15.5,
+      13.5
+    ],
+    "tip": [
+      9.5,
+      22.5
+    ],
+    "blade_angle_deg": 0
+  },
+  {
+    "item_id": 8008,
+    "id": "aegis_hex",
+    "name": "Aegis Hex",
+    "shape": "hexagon shield",
+    "type": "shield",
+    "rarity": "rare",
+    "required_level": 30,
+    "defense": 26,
+    "element": "arcane",
+    "sell_price": 2200,
+    "description": "A six-sided plate with a glowing core. The runes on it are older than the kingdom.",
+    "icon": "icons/aegis_hex.png",
+    "icon_2x": "icons_2x/aegis_hex.png",
+    "sprite": "sprites/aegis_hex.png",
+    "sprite_2x": "sprites_2x/aegis_hex.png",
+    "anim": {
+      "atlas": "atlas/fusion_shields_shine.png",
+      "atlas_noshadow": "atlas/fusion_shields_shine_noshadow.png",
+      "tag": "aegis_hex",
+      "row": 7,
+      "frames": 6,
+      "frame_size": [
+        32,
+        32
+      ]
+    },
+    "grip_pivot": [
+      15.5,
+      14.5
+    ],
+    "tip": [
+      9.5,
+      24.5
+    ],
+    "blade_angle_deg": 0
+  },
+  {
+    "item_id": 8009,
+    "id": "grinning_skull",
+    "name": "Grinning Skull",
+    "shape": "bone shield",
+    "type": "shield",
+    "rarity": "uncommon",
+    "required_level": 18,
+    "defense": 16,
+    "element": "dark",
+    "sell_price": 850,
+    "description": "A giant's skull turned into a shield. It is still grinning.",
+    "icon": "icons/grinning_skull.png",
+    "icon_2x": "icons_2x/grinning_skull.png",
+    "sprite": "sprites/grinning_skull.png",
+    "sprite_2x": "sprites_2x/grinning_skull.png",
+    "anim": {
+      "atlas": "atlas/fusion_shields_shine.png",
+      "atlas_noshadow": "atlas/fusion_shields_shine_noshadow.png",
+      "tag": "grinning_skull",
+      "row": 8,
+      "frames": 6,
+      "frame_size": [
+        32,
+        32
+      ]
+    },
+    "grip_pivot": [
+      15.5,
+      14.5
+    ],
+    "tip": [
+      10.5,
+      24.5
+    ],
+    "blade_angle_deg": 0
+  },
+  {
+    "item_id": 8010,
+    "id": "prism_ward",
+    "name": "Prism Ward",
+    "shape": "crystal shield",
+    "type": "shield",
+    "rarity": "epic",
+    "required_level": 38,
+    "defense": 30,
+    "element": "arcane",
+    "sell_price": 3800,
+    "description": "A faceted crystal that bends blows away like light through glass.",
+    "icon": "icons/prism_ward.png",
+    "icon_2x": "icons_2x/prism_ward.png",
+    "sprite": "sprites/prism_ward.png",
+    "sprite_2x": "sprites_2x/prism_ward.png",
+    "anim": {
+      "atlas": "atlas/fusion_shields_shine.png",
+      "atlas_noshadow": "atlas/fusion_shields_shine_noshadow.png",
+      "tag": "prism_ward",
+      "row": 9,
+      "frames": 6,
+      "frame_size": [
+        32,
+        32
+      ]
+    },
+    "grip_pivot": [
+      15.5,
+      13.5
+    ],
+    "tip": [
+      13.5,
+      23.5
+    ],
+    "blade_angle_deg": 0
+  },
+  {
+    "item_id": 8011,
+    "id": "wyrmscale",
+    "name": "Wyrmscale",
+    "shape": "dragon scale shield",
+    "type": "shield",
+    "rarity": "epic",
+    "required_level": 44,
+    "defense": 34,
+    "element": "fire",
+    "sell_price": 4800,
+    "description": "Forged from scales shed by a red dragon. Fire slides off it like water.",
+    "icon": "icons/wyrmscale.png",
+    "icon_2x": "icons_2x/wyrmscale.png",
+    "sprite": "sprites/wyrmscale.png",
+    "sprite_2x": "sprites_2x/wyrmscale.png",
+    "anim": {
+      "atlas": "atlas/fusion_shields_shine.png",
+      "atlas_noshadow": "atlas/fusion_shields_shine_noshadow.png",
+      "tag": "wyrmscale",
+      "row": 10,
+      "frames": 6,
+      "frame_size": [
+        32,
+        32
+      ]
+    },
+    "grip_pivot": [
+      15.5,
+      13.5
+    ],
+    "tip": [
+      11.5,
+      22.5
+    ],
+    "blade_angle_deg": 0
+  },
+  {
+    "item_id": 8012,
+    "id": "emberheart",
+    "name": "Emberheart",
+    "shape": "fire shield",
+    "type": "shield",
+    "rarity": "rare",
+    "required_level": 30,
+    "defense": 24,
+    "element": "fire",
+    "sell_price": 2200,
+    "description": "Black iron with a burning heart. Strikes against it come back scorched.",
+    "icon": "icons/emberheart.png",
+    "icon_2x": "icons_2x/emberheart.png",
+    "sprite": "sprites/emberheart.png",
+    "sprite_2x": "sprites_2x/emberheart.png",
+    "anim": {
+      "atlas": "atlas/fusion_shields_shine.png",
+      "atlas_noshadow": "atlas/fusion_shields_shine_noshadow.png",
+      "tag": "emberheart",
+      "row": 11,
+      "frames": 6,
+      "frame_size": [
+        32,
+        32
+      ]
+    },
+    "grip_pivot": [
+      15.5,
+      13.5
+    ],
+    "tip": [
+      7.5,
+      20.5
+    ],
+    "blade_angle_deg": 0
+  },
+  {
+    "item_id": 8013,
+    "id": "moonmirror",
+    "name": "Moonmirror",
+    "shape": "mirror shield",
+    "type": "shield",
+    "rarity": "rare",
+    "required_level": 32,
+    "defense": 26,
+    "element": "holy",
+    "sell_price": 2400,
+    "description": "Polished silver that shows the moon even at noon. Spells bounce off it.",
+    "icon": "icons/moonmirror.png",
+    "icon_2x": "icons_2x/moonmirror.png",
+    "sprite": "sprites/moonmirror.png",
+    "sprite_2x": "sprites_2x/moonmirror.png",
+    "anim": {
+      "atlas": "atlas/fusion_shields_shine.png",
+      "atlas_noshadow": "atlas/fusion_shields_shine_noshadow.png",
+      "tag": "moonmirror",
+      "row": 12,
+      "frames": 6,
+      "frame_size": [
+        32,
+        32
+      ]
+    },
+    "grip_pivot": [
+      15.5,
+      13.5
+    ],
+    "tip": [
+      7.5,
+      21.5
+    ],
+    "blade_angle_deg": 0
+  },
+  {
+    "item_id": 8014,
+    "id": "sylvan_leafguard",
+    "name": "Sylvan Leafguard",
+    "shape": "elven shield",
+    "type": "shield",
+    "rarity": "uncommon",
+    "required_level": 20,
+    "defense": 16,
+    "element": "nature",
+    "sell_price": 900,
+    "description": "A shield shaped like a great leaf, grown and hardened by elven song.",
+    "icon": "icons/sylvan_leafguard.png",
+    "icon_2x": "icons_2x/sylvan_leafguard.png",
+    "sprite": "sprites/sylvan_leafguard.png",
+    "sprite_2x": "sprites_2x/sylvan_leafguard.png",
+    "anim": {
+      "atlas": "atlas/fusion_shields_shine.png",
+      "atlas_noshadow": "atlas/fusion_shields_shine_noshadow.png",
+      "tag": "sylvan_leafguard",
+      "row": 13,
+      "frames": 6,
+      "frame_size": [
+        32,
+        32
+      ]
+    },
+    "grip_pivot": [
+      15.5,
+      13.5
+    ],
+    "tip": [
+      9.5,
+      20.5
+    ],
+    "blade_angle_deg": 0
+  },
+  {
+    "item_id": 8015,
+    "id": "shellback",
+    "name": "Shellback",
+    "shape": "turtle shell shield",
+    "type": "shield",
+    "rarity": "common",
+    "required_level": 10,
+    "defense": 14,
+    "element": "water",
+    "sell_price": 350,
+    "description": "The shell of a giant river turtle. The turtle did not need it anymore.",
+    "icon": "icons/shellback.png",
+    "icon_2x": "icons_2x/shellback.png",
+    "sprite": "sprites/shellback.png",
+    "sprite_2x": "sprites_2x/shellback.png",
+    "anim": {
+      "atlas": "atlas/fusion_shields_shine.png",
+      "atlas_noshadow": "atlas/fusion_shields_shine_noshadow.png",
+      "tag": "shellback",
+      "row": 14,
+      "frames": 6,
+      "frame_size": [
+        32,
+        32
+      ]
+    },
+    "grip_pivot": [
+      15.5,
+      13.5
+    ],
+    "tip": [
+      9.5,
+      22.5
+    ],
+    "blade_angle_deg": 0
+  },
+  {
+    "item_id": 8016,
+    "id": "sunwrought_aegis",
+    "name": "Sunwrought Aegis",
+    "shape": "sun shield",
+    "type": "shield",
+    "rarity": "legendary",
+    "required_level": 60,
+    "defense": 48,
+    "element": "holy",
+    "sell_price": 12000,
+    "description": "A golden aegis with a sun at its heart. It blinds those who strike it.",
+    "icon": "icons/sunwrought_aegis.png",
+    "icon_2x": "icons_2x/sunwrought_aegis.png",
+    "sprite": "sprites/sunwrought_aegis.png",
+    "sprite_2x": "sprites_2x/sunwrought_aegis.png",
+    "anim": {
+      "atlas": "atlas/fusion_shields_shine.png",
+      "atlas_noshadow": "atlas/fusion_shields_shine_noshadow.png",
+      "tag": "sunwrought_aegis",
+      "row": 15,
+      "frames": 6,
+      "frame_size": [
+        32,
+        32
+      ]
+    },
+    "grip_pivot": [
+      15.5,
+      13.5
+    ],
+    "tip": [
+      7.5,
+      21.5
+    ],
+    "blade_angle_deg": 0
+  }
+]

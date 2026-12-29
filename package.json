@@ -1,0 +1,16 @@
+{
+  "name": "dino-ia",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Dino do Chrome + rede neural que aprende sozinha (neuroevolução com sensores)",
+  "scripts": {
+    "treinar": "node src/treinar.js",
+    "testar": "node --test",
+    "test": "node --test",
+    "servir": "python servir.py"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

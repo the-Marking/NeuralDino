@@ -1,0 +1,88 @@
+# AGENTS.md
+
+Instruções para qualquer agente (humano ou IA) que for mexer neste repositório.
+
+## Leia antes de codar
+
+1. `PLANOS.md` — o plano geral e as decisões do dono do projeto.
+2. `docs/ESPECIFICACAO-AMBIENTE.md` — o contrato do ambiente (sensores, ações, fitness, determinismo).
+3. `src/config.js` — todos os números mágicos. **Se for ajustar valor, é aqui.**
+
+## Regras que não se quebram
+
+1. **Determinismo é lei.** Mesma seed + mesmo genoma = mesmo resultado. Se um teste de
+   determinismo falhar, pare tudo e conserte.
+2. **Treino é headless.** Nada de desenhar no meio do loop de treino. Render é módulo separado.
+3. **Step lógico fixo em 60 Hz.** Não introduza `delta` variável na simulação.
+4. **Não mude a ordem dos sensores** sem também mudar a arquitetura e retreinar tudo.
+   A rede aprende posições, não nomes.
+5. **Formato do genoma é congelado** (`versao: 2`, rede `7→8→3` desde o modo
+   chefe; a v1 `[6,8,3]` é migrada no `deJson` com padding de zeros). Mudou o
+   formato? Suba a versão e escreva a migração.
+6. **Sem dependências novas** sem perguntar ao dono. O projeto é JS puro de propósito.
+7. **Uma fase do PLANOS.md por vez.** F0 → F1 → F2… Não misture "mecânica nova" com "modelo novo".
+8. **Sempre olhe os números e o comportamento.** Fitness subindo com dino fazendo coisa
+   estranha = fitness errado (reward hacking).
+
+## Convenções de código
+
+- Idioma dos identificadores: **português** (`simular`, `genoma`, `populacao`).
+- Módulos ES (`import`/`export`), sem bundler, sem TypeScript.
+- `Float64Array` para pesos e sensores (velocidade e menos lixo no GC).
+- Comentários em português explicando o *porquê*, não o *o quê*.
+- Funções puras quando possível; estado explícito em objetos (`mundo`).
+
+## Comandos
+
+```bash
+node --test                # testes (npm pode estar bloqueado por política de execução)
+node src/treinar.js        # treino headless
+node src/treinar.js --geracoes=50 --populacao=300 --seed=7
+python servir.py           # servidor sem cache → http://localhost:8000
+```
+
+## Mapa do código
+
+| Arquivo | Papel |
+|---|---|
+| `src/config.js` | Constantes (mundo, física, sensores, rede, GA, pontuação, VS) |
+| `src/core/sorteio.js` | RNG determinístico (mulberry32, normal) |
+| `src/core/rede.js` | Forward pass + argmax |
+| `src/core/genoma.js` | Criar/clonar/cruzar/mutar/serializar genoma |
+| `src/core/mundo.js` | **O ambiente**: física, obstáculos, sensores, fitness, `ACAO`, `passo` |
+| `src/core/avaliar.js` | `simular(genoma, seed)` e `rodarEpisodio(decidir, seed)` |
+| `src/core/treino.js` | Motor compartilhado do treino (CLI + navegador usam o mesmo) |
+| `src/core/genetica.js` | População, torneio, próxima geração |
+| `src/core/baseline.js` | Jogador roteirizado (prova que o jogo é ganhável) |
+| `src/treinar.js` | CLI de treino + salva `genomas/melhor.json` |
+| `src/render.js` | Desenha o mundo/treino no canvas. Não reimplementa física. |
+| `src/jogo.js`   | Loop, input humano, estados F1 e modo VS (F4); `window.__jogo()` |
+| `src/main.js`   | Entrada do navegador: casca única com abas (`?vs`, `?seed=`, `?genoma=`, `?aba=treino`) |
+| `src/painel.js` | Gráfico de aptidão + inspetor de cérebro (F3) |
+| `src/treino-ui.js` | Orquestra a visualização do treino (F3, inclui 10×/100×/turbo) |
+| `treino.html`   | Redireciona para a aba de treino (`index.html?aba=treino`) |
+| `jogar.bat`     | Liga o servidor + abre o jogo (duplo clique; aceita `vs`/`treino`) |
+| `debug.html`    | Tela de depuração (jogo + treino ao vivo, com controle de tudo) |
+| `src/main-debug.js` | Entrada da tela de debug (liga os controles aos handles) |
+| `tools/publicar.py` | Monta `dist/` por allowlist para publicar (F5; `dist/` é gerada, não versionada) |
+| `tools/gerar_gif_vs.py` | Remonta o GIF da corrida do README (script extraído das sessões antigas) |
+| `CONVERSAS.md` | Resumo das conversas/sessões antigas — **editar ao trocar de máquina** com este projeto |
+| `testes/` | `node --test` — determinismo, física, rede, genética, motor |
+
+## Definition of done por fase
+
+- A fase só termina quando: `npm test` passa **e** existe algo mostrável.
+- Atualize os checkboxes do `PLANOS.md` quando fechar uma fase.
+
+## Armadilhas conhecidas
+
+- **Fitness capado**: `JOGO.maxTicks = 3600` (60 s) limita a pontuação. Se o melhor
+  parar de subir sempre no mesmo valor, provavelmente bateu no teto de tempo, não
+  no limite da rede.
+- **Mediana travada**: se a mediana fica igual por muitas gerações, a população
+  colapsou (ou o fitness tem um "degrau"). Olhe a diversidade.
+- **Média baixa com melhor alto**: normal no começo. O elitismo segura o campeão.
+- **Editar `genomas/melhor.json` à mão**: pode, mas o formato tem que validar em `deJson`.
+- **`browser.press` falha nas páginas do projeto** ("Input target changed"): dispatch
+  de `KeyboardEvent` via `evaluate`, mandando **keydown E keyup** (só keydown deixa
+  `input.pular` preso e o dino pula para sempre).

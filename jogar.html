@@ -1,0 +1,620 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="description" content="Dino IA — a neural network that teaches itself to play the dinosaur game. Play it yourself, challenge the bot, or watch evolution live." />
+    <meta name="theme-color" content="#10131c" />
+    <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Dino IA — the network that learns to play" />
+    <meta property="og:description" content="A neural network that teaches itself to play the dinosaur game. Play it yourself, challenge the bot, or watch evolution live." />
+    <meta name="twitter:card" content="summary" />
+    <title>Dino IA — the network that learns to play</title>
+    <style>
+      @font-face {
+        font-family: 'Press Start 2P';
+        src: url('assets/fonts/press-start-2p.woff2') format('woff2');
+        font-weight: 400;
+        font-display: swap;
+      }
+      :root {
+        color-scheme: dark;
+        --fundo: #10131c;
+        --painel: #171c2b;
+        --painel-claro: #1e2538;
+        --borda: #303a55;
+        --tinta: #e9ecf5;
+        --tinta-suave: #a7b0c8;
+        --ouro: #f2c94c; /* a cor do bot / do campeão */
+        --perigo: #e5534b;
+        --pixel: 'Press Start 2P', ui-monospace, Consolas, monospace;
+        --texto: system-ui, 'Segoe UI', Roboto, sans-serif;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: var(--texto);
+        background:
+          radial-gradient(1100px 500px at 50% -120px, #232c47 0%, transparent 60%),
+          var(--fundo);
+        color: var(--tinta);
+        padding:
+          calc(20px + env(safe-area-inset-top, 0px))
+          calc(14px + env(safe-area-inset-right, 0px))
+          calc(36px + env(safe-area-inset-bottom, 0px))
+          calc(14px + env(safe-area-inset-left, 0px));
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 16px;
+      }
+      :focus-visible {
+        outline: 3px solid var(--ouro);
+        outline-offset: 2px;
+      }
+
+      /* ---------- topo + abas (uma linha só: título de um lado, abas do outro) ---------- */
+      .topo {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px 24px;
+        width: min(94vw, 1320px);
+      }
+      .topo h1 {
+        font-family: var(--pixel);
+        font-size: clamp(18px, 3vw, 26px);
+        margin: 0 0 6px;
+        letter-spacing: .02em;
+        color: var(--tinta);
+        text-shadow: 3px 3px 0 #000;
+      }
+      .topo h1 .ouro { color: var(--ouro); }
+      .topo p { margin: 0; color: var(--tinta-suave); font-size: 13px; line-height: 1.45; max-width: 540px; }
+      .abas {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        justify-content: center;
+      }
+      .abas a, .abas button {
+        font-family: var(--pixel);
+        font-size: 11px;
+        line-height: 1.4;
+        text-decoration: none;
+        color: var(--tinta-suave);
+        background: var(--painel);
+        border: 2px solid var(--borda);
+        border-radius: 8px;
+        padding: 12px 16px;
+        min-height: 48px;
+        display: inline-flex;
+        align-items: center;
+        transition: background .15s ease, color .15s ease, border-color .15s ease;
+      }
+      .abas button { cursor: pointer; font-weight: 400; }
+      .abas a:hover, .abas button:hover { color: var(--tinta); background: var(--painel-claro); }
+      .abas a[aria-current='page'] {
+        color: #16130a;
+        background: var(--ouro);
+        border-color: var(--ouro);
+        box-shadow: 4px 4px 0 #000;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .abas a { transition: none; }
+      }
+
+      /* seletor de bot do VS (dentro do painel-mini do bot) */
+      .seletor-bot { display: none; flex-direction: column; gap: 4px; font-size: 12px; color: var(--tinta-suave); margin-bottom: 8px; }
+      .seletor-bot select { min-height: 36px; font: inherit; font-size: 13px; color: var(--tinta); background: var(--painel-claro); border: 1px solid var(--borda); border-radius: 6px; padding: 4px; }
+      body[data-modo='vs'] .seletor-bot { display: flex; }
+
+      /* ---------- palco do jogo ---------- */
+      main { width: min(94vw, 1320px); display: grid; gap: 14px; }
+      .moldura {
+        border: 3px solid var(--borda);
+        border-radius: 10px;
+        box-shadow: 8px 8px 0 rgba(0, 0, 0, .55);
+        background: #fff;
+        overflow: hidden;
+      }
+      /* Coluna única do jogo (canvas + teclado + botões + cartão, mesma largura):
+         o canvas interno é 1320×640 (proporção 33:16), então a largura da coluna
+         é limitada pela ALTURA da janela — descontamos ~200px (topo compacto em
+         uma linha + teclado + botões de toque). Em telas altas quem manda é o
+         teto de 1320px; em telas baixas, é a altura. */
+      #secao-jogo {
+        /* +262px = barra lateral (250px) + respiro (12px);
+           350px = topo + teclado + botões + cartão + rodapé (página sem rolagem) */
+        width: min(100%, calc((100svh - 350px) * 33 / 16 + 262px));
+        justify-self: center;
+        display: grid;
+      }
+      /* Modos de jogo: página travada na altura da janela (nada de rolar com ↓/roda do mouse) */
+      body[data-modo='solo'],
+      body[data-modo='vs'],
+      body[data-modo='chefe'] {
+        height: 100svh;
+        overflow: hidden;
+      }
+      /* Palco: jogo (vermelho) | lateral com PiP/cronômetro (azul) + estatísticas (amarelo) */
+      .palco {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 250px;
+        gap: 12px;
+        align-items: start;
+      }
+      .lateral { display: grid; gap: 12px; }
+      .painel-mini {
+        background: var(--painel);
+        border: 1px solid var(--borda);
+        border-radius: 10px;
+        padding: 12px;
+      }
+      .painel-mini h2 {
+        font-family: var(--pixel);
+        font-size: 10px;
+        font-weight: 400;
+        margin: 0 0 10px;
+        color: var(--tinta-suave);
+        line-height: 1.5;
+      }
+      #pip {
+        width: 100%;
+        height: auto;
+        /* sem display aqui: quem mostra/esconde é o .so-vs (none no solo) */
+        background: #fff;
+        border: 2px solid #b8860b;
+        border-radius: 6px;
+      }
+      .cronometro {
+        font-family: var(--pixel);
+        font-size: clamp(22px, 4vw, 32px);
+        text-align: center;
+        color: var(--ouro);
+        text-shadow: 3px 3px 0 #000;
+        padding: 18px 0 10px;
+      }
+      .cronometro-legenda { text-align: center; color: var(--tinta-suave); font-size: 12px; margin: 0 0 8px; }
+      .placar-vs { display: grid; gap: 4px; margin-top: 10px; font-size: 13px; }
+      .placar-vs .voce { color: var(--tinta); }
+      .placar-vs .bot { color: var(--ouro); }
+      .placar-vs .boost { font-weight: 700; }
+      .placar-vs .boost.pronto { color: var(--perigo); }
+      .placar-vs .boost.ativoagora { color: #7ee081; }
+      .stats-lista { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; margin: 0; font-size: 13px; }
+      .stats-lista .linha { display: flex; flex-direction: column; gap: 1px; }
+      .stats-lista dt { color: var(--tinta-suave); margin: 0; font-size: 11px; }
+      .stats-lista dd { margin: 0; font-weight: 700; font-size: 14px; color: var(--tinta); font-variant-numeric: tabular-nums; }
+      /* Janela baixa: some com o subtítulo e aperta o cartão para caber tudo */
+      @media (max-height: 760px) {
+        .topo p { display: none; }
+        .topo h1 { margin: 0; }
+        .cartao { padding: 10px 14px; font-size: 13px; }
+      }
+      @media (max-width: 900px) {
+        /* celular/estreito: a coluna desce e a página volta a rolar normalmente */
+        body[data-modo='solo'],
+        body[data-modo='vs'],
+        body[data-modo='chefe'] { height: auto; overflow: visible; }
+        #secao-jogo { width: 100%; }
+        .palco { grid-template-columns: 1fr; }
+        .lateral { grid-template-columns: 1fr 1fr; }
+      }
+      @media (max-width: 560px) {
+        .lateral { grid-template-columns: 1fr; }
+      }
+      canvas {
+        display: block;
+        width: 100%;
+        height: auto;
+        image-rendering: pixelated;
+        background: #ffffff;
+      }
+      .paineis canvas { image-rendering: auto; }
+
+      /* ---------- controles ---------- */
+      .barra {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+        justify-content: center;
+      }
+      button {
+        font: inherit;
+        font-size: 13px;
+        min-height: 44px;
+        padding: 8px 14px;
+        border-radius: 8px;
+        border: 2px solid var(--borda);
+        background: var(--painel);
+        color: var(--tinta);
+        cursor: pointer;
+      }
+      button:hover:not(:disabled) { background: var(--painel-claro); }
+      button:disabled { opacity: .4; cursor: not-allowed; }
+      button.ativo { background: var(--ouro); border-color: var(--ouro); color: #16130a; font-weight: 700; }
+      .vel { display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: center; color: var(--tinta-suave); font-size: 13px; }
+      .stats { display: flex; flex-wrap: wrap; gap: 6px 18px; justify-content: center; font-size: 13px; color: var(--tinta-suave); }
+      .stats b { color: var(--ouro); }
+      .teclas { text-align: center; font-size: 14px; color: var(--tinta-suave); line-height: 1.6; }
+      .so-teclado-fisico { color: var(--tinta-suave); }
+      @media (pointer: coarse) { .so-teclado-fisico { display: none; } }
+      kbd {
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 5px;
+        border: 1px solid var(--borda);
+        border-bottom-width: 2px;
+        background: var(--painel-claro);
+        color: var(--tinta);
+        font-family: ui-monospace, Consolas, monospace;
+        font-size: 12px;
+        margin: 0 2px;
+      }
+      /* botões de toque só em tela de toque (no desktop eram 56px de altura à toa) */
+      .toque { display: none; gap: 10px; justify-content: center; }
+      @media (pointer: coarse) { .toque { display: flex; } }
+      .toque button {
+        font-family: var(--pixel);
+        font-size: 12px;
+        flex: 1 1 160px;
+        max-width: 280px;
+        min-height: 56px;
+        touch-action: none; /* segurar para agachar não pode rolar a página junto */
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      .toque button:active { background: var(--ouro); color: #16130a; }
+      /* gesto "segurar = agacha, soltar = pula" também só faz sentido no toque */
+      #tela-jogo { touch-action: none; }
+      .so-toque-info { display: none; }
+      @media (pointer: coarse) { .so-toque-info { display: inline; } }
+      .config-toque {
+        display: none;
+        gap: 8px;
+        align-items: center;
+        justify-content: center;
+        margin-top: 10px;
+        font-size: 13px;
+        color: var(--tinta-suave);
+        cursor: pointer;
+      }
+      @media (pointer: coarse) { .config-toque { display: flex; } }
+      .config-toque input { width: 20px; height: 20px; accent-color: var(--ouro); }
+
+      .cartao {
+        background: var(--painel);
+        border: 1px solid var(--borda);
+        border-radius: 10px;
+        padding: 14px 18px;
+        font-size: 14px;
+        line-height: 1.6;
+        color: var(--tinta-suave);
+      }
+      .cartao b { color: var(--tinta); }
+      .cartao a { color: var(--ouro); }
+      .so-solo, .so-vs, .so-chefe { display: none; }
+      body[data-modo='solo'] .so-solo { display: block; }
+      body[data-modo='vs'] .so-vs { display: block; }
+      /* chefão: layout de solo (cronômetro), mas o cartão de instruções é o dele */
+      body[data-modo='chefe'] .so-solo { display: block; }
+      body[data-modo='chefe'] .so-chefe { display: block; }
+      body[data-modo='chefe'] .cartao.so-solo { display: none; }
+
+      /* F6a: painéis de treino pago / salvar campeão (setup) */
+      .painel-setup {
+        background: var(--painel);
+        border: 1px solid var(--borda);
+        border-radius: 10px;
+        padding: 12px;
+        margin-top: 12px;
+      }
+      .painel-setup h2, .painel-setup summary {
+        font-family: var(--pixel);
+        font-size: 10px;
+        font-weight: 400;
+        margin: 0 0 10px;
+        color: var(--tinta-suave);
+        line-height: 1.5;
+      }
+      .painel-setup summary { cursor: pointer; }
+      .setup-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: 10px 14px;
+      }
+      .setup-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--tinta-suave); }
+      /* "?" de ajuda ao lado do rótulo: balão no hover/foco (foco cobre o toque) */
+      .rotulo-linha { display: flex; align-items: center; gap: 6px; }
+      .ajuda {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        border: 1px solid var(--ouro);
+        color: var(--ouro);
+        font-size: 11px;
+        font-weight: 700;
+        cursor: help;
+        flex: none;
+      }
+      .ajuda .balao {
+        display: none;
+        position: absolute;
+        bottom: calc(100% + 8px);
+        left: 50%;
+        transform: translateX(-50%);
+        width: min(230px, 70vw);
+        padding: 8px 10px;
+        border-radius: 8px;
+        background: var(--painel-claro);
+        border: 1px solid var(--ouro);
+        color: var(--tinta);
+        font-size: 12px;
+        font-weight: 400;
+        line-height: 1.5;
+        text-align: left;
+        z-index: 30;
+        pointer-events: none;
+        box-shadow: 4px 4px 0 rgba(0, 0, 0, .55);
+      }
+      .ajuda:hover .balao, .ajuda:focus .balao, .ajuda:focus-within .balao { display: block; }
+      .setup-grid input, .setup-grid select {
+        min-height: 38px;
+        font: inherit;
+        font-size: 13px;
+        color: var(--tinta);
+        background: var(--painel-claro);
+        border: 1px solid var(--borda);
+        border-radius: 6px;
+        padding: 4px 8px;
+      }
+      .setup-resumo { margin: 10px 0 0; font-size: 13px; color: var(--ouro); }
+      #treino-resumo.sem-saldo { color: var(--perigo); }
+
+      .paineis { display: flex; flex-wrap: wrap; gap: 14px; }
+      .paineis section {
+        flex: 1 1 480px;
+        min-width: min(300px, 100%);
+        background: var(--painel);
+        border: 1px solid var(--borda);
+        border-radius: 10px;
+        padding: 12px;
+      }
+      .paineis h2 {
+        font-family: var(--pixel);
+        font-size: 10px;
+        font-weight: 400;
+        margin: 0 0 10px;
+        color: var(--tinta-suave);
+        line-height: 1.5;
+      }
+      footer { max-width: 760px; text-align: center; font-size: 13px; color: var(--tinta-suave); line-height: 1.7; }
+      footer a { color: var(--ouro); }
+      code { font-size: 12px; padding: 2px 6px; border-radius: 4px; background: var(--painel-claro); color: var(--tinta); }
+      [hidden] { display: none !important; }
+    </style>
+  </head>
+  <body data-modo="solo">
+    <header class="topo">
+      <div class="marca">
+        <h1>DINO <span class="ouro">IA</span></h1>
+        <p data-i18n="tagline">A neural network that taught itself to play the dinosaur game —
+        play it yourself, challenge the golden bot, or watch evolution live.</p>
+      </div>
+      <nav class="abas" aria-label="Dino IA modes" data-i18n-aria="navModos">
+        <a href="index.html" data-i18n="abaInicio">Home</a>
+        <a href="jogar.html" data-aba="solo" data-i18n="abaJogar">Play</a>
+        <a href="jogar.html?vs" data-aba="vs" data-i18n="abaVs">You × Bot</a>
+        <a href="jogar.html?chefe" data-aba="chefe" data-i18n="abaChefe">Boss</a>
+        <a href="jogar.html?aba=treino" data-aba="treino" data-i18n="abaTreino">Live training</a>
+        <button type="button" id="botao-idioma" data-i18n-aria="trocarIdioma">English</button>
+      </nav>
+    </header>
+
+    <main>
+      <!-- ===== ABA: JOGAR / VOCÊ × BOT ===== -->
+      <section id="secao-jogo" aria-label="Game" data-i18n-aria="secaoJogo">
+        <div class="palco">
+          <div class="moldura">
+            <canvas id="tela-jogo" width="1320" height="640" aria-label="Dino game" data-i18n-aria="canvasJogo"></canvas>
+          </div>
+          <aside class="lateral" aria-label="Bot and statistics" data-i18n-aria="lateral">
+            <div class="painel-mini">
+              <h2 class="so-vs" data-i18n="botAoVivo">Bot — live</h2>
+              <h2 class="so-solo" data-i18n="tempoCorrida">Race time</h2>
+              <label class="seletor-bot">
+                <span data-i18n="rotBotCorrida">Racing bot</span>
+                <select id="seletor-bot">
+                  <option value="padrao" selected data-i18n="botPadrao">Legend of Speed (default)</option>
+                </select>
+              </label>
+              <canvas id="pip" class="so-vs" width="660" height="320" aria-label="Bot's view" data-i18n-aria="visaoBot"></canvas>
+              <div class="so-solo">
+                <div class="cronometro" id="stat-tempo">00:00</div>
+                <p class="cronometro-legenda" data-i18n="legendaCronometro">the clock stops when you fall</p>
+              </div>
+              <div class="placar-vs so-vs">
+                <span class="voce" id="stat-voce" data-i18n="voceInicial">You: 0</span>
+                <span class="bot" id="stat-bot">Bot: 0</span>
+                <span class="boost" id="stat-boost"></span>
+              </div>
+            </div>
+            <div class="painel-mini">
+              <h2 data-i18n="estatisticas">Statistics</h2>
+              <dl class="stats-lista">
+                <div class="linha"><dt data-i18n="rotDistancia">Distance</dt><dd id="stat-distancia">0px</dd></div>
+                <div class="linha"><dt data-i18n="rotPontos">Score</dt><dd id="stat-pontos">0</dd></div>
+                <div class="linha"><dt data-i18n="rotRecorde">Record</dt><dd id="stat-recorde">0</dd></div>
+                <div class="linha"><dt data-i18n="rotObstaculos">Obstacles</dt><dd id="stat-obstaculos">0</dd></div>
+                <div class="linha"><dt data-i18n="rotMoedas">Coins</dt><dd id="stat-moedas">0</dd></div>
+                <div class="linha"><dt data-i18n="rotCarteira">Wallet</dt><dd id="stat-carteira">0</dd></div>
+                <div class="linha" id="linha-escudo" hidden><dt data-i18n="rotEscudo">Shield</dt><dd id="stat-escudo">1 hit</dd></div>
+                <div class="linha" id="linha-ima" hidden><dt data-i18n="rotIma">Magnet</dt><dd id="stat-ima">8.0s</dd></div>
+                <div class="linha" id="linha-chefe" hidden><dt data-i18n="rotVidaChefe">Boss health</dt><dd id="stat-chefe-vida">100</dd></div>
+                <div class="linha" id="linha-chefe-batidas" hidden><dt data-i18n="rotBatidas">Hits taken</dt><dd id="stat-chefe-batidas">0/5</dd></div>
+                <div class="linha"><dt data-i18n="rotVelocidade">Speed</dt><dd id="stat-velocidade">0 px/s</dd></div>
+                <div class="linha"><dt data-i18n="rotCiclo">Cycle</dt><dd id="stat-ciclo">day</dd></div>
+                <div class="linha" id="linha-caverna" hidden><dt data-i18n="rotCaverna">Cave</dt><dd id="stat-caverna">—</dd></div>
+              </dl>
+            </div>
+          </aside>
+        </div>
+
+        <div class="teclas" style="margin-top:12px" data-i18n-html="teclasHtml">
+          <kbd>Space</kbd> or <kbd>↑</kbd> to jump · <kbd>↓</kbd> or <kbd>Shift</kbd> to duck · <kbd>↓</kbd> in mid-air = dive
+          <span class="so-teclado-fisico">· if the keyboard doesn't respond, click the game screen first</span>
+          <span class="so-vs">· <kbd>↓</kbd><kbd>↓</kbd><kbd>↓</kbd> in a row = <b>boost</b> (costs 15 coins)</span>
+          <span class="so-toque-info">· on touch: hold the screen to duck (in mid-air, dive) and release to jump — quick tap in mid-air = 2nd jump</span>
+        </div>
+
+        <div class="toque" style="margin-top:10px" aria-label="Touch buttons" data-i18n-aria="botoesToque">
+          <button type="button" data-toque="Space" data-i18n="toquePular">▲ Jump</button>
+          <button type="button" data-toque="ArrowDown" data-i18n="toqueAgachar">▼ Duck</button>
+          <button type="button" id="toque-boost" class="so-vs">⚡ Boost (15)</button>
+        </div>
+
+        <label class="config-toque">
+          <input type="checkbox" id="config-gesto-toque" checked />
+          <span data-i18n="gestoToque">Touch gesture: hold to duck (in mid-air, dive) · release to jump</span>
+        </label>
+
+        <div class="cartao so-solo" style="margin-top:14px" data-i18n-html="cartaoSoloHtml">
+          <b>How to play:</b> press space to start. Cacti call for a jump, birds call for a
+          duck — and the holes? Jump over them. Some holes hide a cave full of coins. The
+          blue shield absorbs one hit; the red magnet attracts coins for 8 s. Your record is
+          saved in the browser.
+        </div>
+        <div class="cartao so-vs" style="margin-top:14px" data-i18n-html="cartaoVsHtml">
+          <b>How to play:</b> you (gray) and the golden bot (Legend of Speed) race the same
+          course up to 100,000 px. Coins and caves speed you up; hitting an obstacle only
+          slows you down — nobody dies. The blue shield absorbs one hit; the red magnet
+          attracts coins, but a hit while holding it costs half your coins.
+          Pressing <kbd>Space</kbd> starts the race and calls a rematch.
+          With 15 coins, <kbd>↓</kbd><kbd>↓</kbd><kbd>↓</kbd> in a row fires the boost (on mobile, the ⚡ Boost button).
+        </div>
+        <div class="cartao so-chefe" style="margin-top:14px" data-i18n-html="cartaoChefeHtml">
+          <b>How to play:</b> a giant frog is right behind you. Hitting an obstacle doesn't
+          kill you on the spot — but it brings it closer, and on the <b>5th hit it devours
+          you</b>. Grab rocks, cans, crates and logs along the way: touching one hurls it at
+          the boss, draining its health (100 total) and pushing it back. Below 50 health it
+          flies into a rage and charges faster. Drain its health to win.
+        </div>
+      </section>
+
+      <!-- ===== ABA: TREINO AO VIVO ===== -->
+      <section id="secao-treino" aria-label="Live training" data-i18n-aria="secaoTreino" hidden>
+        <div class="moldura">
+          <canvas id="tela" width="1320" height="640" aria-label="Population of dinos training" data-i18n-aria="canvasTreino"></canvas>
+        </div>
+
+        <!-- F6a: treino pago — 1 moeda por geração, bloco adiantado -->
+        <section id="setup-treino" class="painel-setup" hidden>
+          <h2 data-i18n="setupTreinoTitulo">Paid training — 1 coin per generation</h2>
+          <div class="setup-grid">
+            <label>
+              <span data-i18n="rotOrigem">Starting population</span>
+              <select id="treino-origem"></select>
+            </label>
+            <label>
+              <span class="rotulo-linha"><span data-i18n="rotPopulacao">Population</span><span class="ajuda" tabindex="0">?<span class="balao" role="tooltip" data-i18n="ajudaPopulacao">How many dinos compete each generation. More dinos = faster evolution (but slower to run). 200 is a good balance.</span></span></span>
+              <input type="number" id="treino-pop" value="200" min="10" max="500" step="10" />
+            </label>
+            <label id="linha-mutacao" hidden>
+              <span class="rotulo-linha"><span data-i18n="rotTaxaMutacao">Mutation rate (%)</span><span class="ajuda" tabindex="0">?<span class="balao" role="tooltip" data-i18n="ajudaTaxaMutacao">Chance of each weight changing when a child (or a clone of the bot) is born. Low = fine-tuning; high = exploration, may worsen what already works.</span></span></span>
+              <input type="number" id="treino-taxa" value="10" min="1" max="100" step="1" />
+            </label>
+            <label id="linha-sigma" hidden>
+              <span class="rotulo-linha"><span data-i18n="rotSigma">Mutation sigma</span><span class="ajuda" tabindex="0">?<span class="balao" role="tooltip" data-i18n="ajudaSigma">Average size of the change when a weight mutates. Small sigma = gentle tweaks; large = big jumps in the "brain".</span></span></span>
+              <input type="number" id="treino-sigma" value="0.2" min="0.01" max="1" step="0.05" />
+            </label>
+            <label>
+              <span data-i18n="rotBloco">Generation block</span>
+              <select id="treino-bloco"></select>
+            </label>
+          </div>
+          <p id="treino-resumo" class="setup-resumo"></p>
+          <div class="barra" style="margin-top:8px">
+            <button id="treino-comecar" type="button" data-i18n="comecarTreino">Start training</button>
+            <button id="treino-continuar" type="button" hidden data-i18n="continuarTreino">Continue current training (paid)</button>
+            <button id="treino-estender" type="button" hidden data-i18n="estenderTreino">Extend training (+block)</button>
+            <button id="treino-boas-vindas" type="button" hidden data-i18n="boasVindasTreino">Welcome training — 5 free generations</button>
+          </div>
+        </section>
+
+        <!-- F6a: salvar o campeão num slot do perfil (grátis) -->
+        <details id="salvar-campeao" class="painel-setup" style="margin-top:12px">
+          <summary data-i18n="salvarCampeaoTitulo">Save champion to a slot</summary>
+          <div class="setup-grid">
+            <label>
+              <span data-i18n="rotNomeBot">Bot name</span>
+              <input type="text" id="slot-nome" maxlength="24" />
+            </label>
+            <label>
+              <span data-i18n="rotSlotDestino">Slot</span>
+              <select id="slot-destino"></select>
+            </label>
+          </div>
+          <div class="barra" style="margin-top:8px">
+            <button id="slot-salvar" type="button" data-i18n="salvarSlotBotao">Save</button>
+          </div>
+          <p id="slot-aviso" class="setup-resumo" hidden></p>
+        </details>
+
+        <div class="barra" style="margin-top:12px">
+          <button id="pausar" type="button" data-i18n="pausarRotulo">Pause</button>
+          <span class="vel">
+            <span data-i18n="velSimples">speed:</span>
+            <button type="button" data-vel="1" class="ativo">1×</button>
+            <button type="button" data-vel="2">2×</button>
+            <button type="button" data-vel="5">5×</button>
+            <button type="button" data-vel="10">10×</button>
+            <button type="button" data-vel="20">20×</button>
+            <button type="button" data-vel="100">100×</button>
+          </span>
+          <button id="turbo" type="button" title="Skips drawing and runs as many ticks per frame as possible" data-i18n-title="turboTitulo">Turbo</button>
+          <button id="modo" type="button" class="ativo" title="Switches between classic training (survive), race (100k px) and boss (chasing frog)" data-i18n-title="modoTitulo" data-i18n="modoClassicoRotulo">Mode: classic</button>
+          <button id="proxima" type="button" data-i18n="fecharGeracao">Close generation now</button>
+          <button id="campeao" type="button" disabled data-i18n="assistirCampeao">Watch the champion</button>
+          <button id="reiniciar" type="button" data-i18n="novoTreino">New training</button>
+        </div>
+
+        <div id="stats" class="stats" style="margin-top:10px"></div>
+
+        <div class="paineis" style="margin-top:14px">
+          <section>
+            <h2 data-i18n="aptidaoTitulo">Fitness per generation — best / average / median</h2>
+            <canvas id="grafico" width="640" height="300" aria-label="Fitness chart" data-i18n-aria="canvasGrafico"></canvas>
+          </section>
+          <section>
+            <h2 data-i18n="cerebroTitulo">Brain — live weights and activations</h2>
+            <canvas id="rede" width="640" height="300" aria-label="Neural network" data-i18n-aria="canvasRede"></canvas>
+          </section>
+        </div>
+
+        <div class="cartao" style="margin-top:14px" data-i18n-html="cartaoTreinoHtml">
+          Each color is one individual in the population; the golden triangle marks the leader.
+          Obstacles are identical for everyone — a fair comparison, same seed.
+          Press <kbd>Space</kbd> to pause. <b>Turbo</b> skips drawing and trains as fast as
+          the browser can go.
+        </div>
+      </section>
+    </main>
+
+    <footer data-i18n-html="rodapeHtml">
+      Default bot: <a href="genomas/legend-of-speed.json" download>Legend of Speed (JSON)</a> ·
+      fixed course: <a href="index.html?vs&amp;seed=7">race with seed 7</a> ·
+      your own genome: <code>?vs&amp;genoma=path.json</code>
+    </footer>
+
+    <script type="module" src="src/main.js"></script>
+  </body>
+</html>

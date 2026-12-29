@@ -1,0 +1,15 @@
+Fusion Shields v1 - License
+
+This pack is free.
+
+You may:
+- Use these assets in personal and commercial projects (games, apps, videos, streams).
+- Modify the assets for use in your project.
+
+You may not:
+- Resell or redistribute the assets, original or modified, as standalone assets
+  or as part of another asset pack. Share the link to the download page instead.
+- Use the assets to train AI models.
+- Claim the assets as your own original artwork.
+
+Credit is appreciated but not required.

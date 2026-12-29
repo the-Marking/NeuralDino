@@ -1,0 +1,336 @@
+<!doctype html>
+<!-- index.html = PÁGINA INICIAL (F6d, 29/12/2026). A casca do jogo (solo/VS/
+     chefe/treino) mora em jogar.html; treino.html redireciona para lá.
+     Estrutura e dados aqui; visual final (identidade/layout) no chat de
+     UI/publicação. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="description" content="Dino IA — a neural network that teaches itself to play the dinosaur game. Play it yourself, challenge the bot, or watch evolution live." />
+    <meta name="theme-color" content="#10131c" />
+    <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Dino IA — the network that learns to play" />
+    <meta property="og:description" content="A neural network that teaches itself to play the dinosaur game. Play it yourself, challenge the bot, or watch evolution live." />
+    <meta name="twitter:card" content="summary" />
+    <title>Dino IA — the network that learns to play</title>
+    <style>
+      @font-face {
+        font-family: 'Press Start 2P';
+        src: url('assets/fonts/press-start-2p.woff2') format('woff2');
+        font-weight: 400;
+        font-display: swap;
+      }
+      :root {
+        color-scheme: dark;
+        --fundo: #10131c;
+        --painel: #171c2b;
+        --painel-claro: #1e2538;
+        --borda: #303a55;
+        --tinta: #e9ecf5;
+        --tinta-suave: #a7b0c8;
+        --ouro: #f2c94c;
+        --perigo: #e5534b;
+        --pixel: 'Press Start 2P', ui-monospace, Consolas, monospace;
+        --texto: system-ui, 'Segoe UI', Roboto, sans-serif;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: var(--texto);
+        background:
+          radial-gradient(1100px 500px at 50% -120px, #232c47 0%, transparent 60%),
+          var(--fundo);
+        color: var(--tinta);
+        padding:
+          calc(20px + env(safe-area-inset-top, 0px))
+          calc(14px + env(safe-area-inset-right, 0px))
+          calc(36px + env(safe-area-inset-bottom, 0px))
+          calc(14px + env(safe-area-inset-left, 0px));
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 18px;
+      }
+      :focus-visible { outline: 3px solid var(--ouro); outline-offset: 2px; }
+      main { width: min(94vw, 1100px); display: grid; gap: 22px; }
+
+      /* ---------- topo ---------- */
+      .topo {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px 24px;
+        width: min(94vw, 1100px);
+      }
+      .topo h1 {
+        font-family: var(--pixel);
+        font-size: clamp(18px, 3vw, 26px);
+        margin: 0;
+        letter-spacing: .02em;
+        text-shadow: 3px 3px 0 #000;
+      }
+      .topo h1 .ouro { color: var(--ouro); }
+      .acoes-topo { display: flex; gap: 8px; align-items: center; }
+      .carteira-chip {
+        font-family: var(--pixel);
+        font-size: 11px;
+        color: var(--ouro);
+        background: var(--painel);
+        border: 2px solid var(--borda);
+        border-radius: 8px;
+        padding: 12px 16px;
+        min-height: 48px;
+        display: inline-flex;
+        align-items: center;
+      }
+
+      /* ---------- botões (mesma linguagem da casca do jogo) ---------- */
+      button, .btn {
+        font: inherit;
+        font-size: 13px;
+        min-height: 44px;
+        padding: 10px 16px;
+        border-radius: 8px;
+        border: 2px solid var(--borda);
+        background: var(--painel);
+        color: var(--tinta);
+        cursor: pointer;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+      }
+      button:hover, .btn:hover { background: var(--painel-claro); }
+      .btn-primario {
+        font-family: var(--pixel);
+        font-size: 12px;
+        color: #16130a;
+        background: var(--ouro);
+        border-color: var(--ouro);
+        box-shadow: 4px 4px 0 #000;
+      }
+      .btn-primario:hover { background: #ffd75e; }
+      @media (prefers-reduced-motion: reduce) {
+        button, .btn { transition: none; }
+      }
+
+      /* ---------- hero ---------- */
+      .hero { text-align: center; display: grid; gap: 16px; justify-items: center; padding-top: 8px; }
+      .hero .tagline { margin: 0; color: var(--tinta-suave); font-size: 16px; line-height: 1.6; max-width: 640px; }
+      .hero-ctas { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+
+      /* ---------- seções e cards de modos ---------- */
+      .secao h2 {
+        font-family: var(--pixel);
+        font-size: 13px;
+        font-weight: 400;
+        margin: 0 0 12px;
+        line-height: 1.5;
+      }
+      .cards {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        gap: 14px;
+      }
+      .card {
+        background: var(--painel);
+        border: 1px solid var(--borda);
+        border-radius: 10px;
+        padding: 16px 18px;
+        color: var(--tinta);
+        text-decoration: none;
+        display: grid;
+        gap: 8px;
+        align-content: start;
+      }
+      a.card:hover { background: var(--painel-claro); border-color: var(--ouro); }
+      .card h3 { margin: 0; font-size: 16px; }
+      .card p { margin: 0; color: var(--tinta-suave); font-size: 13px; line-height: 1.55; }
+      .card .chip {
+        justify-self: start;
+        font-family: var(--pixel);
+        font-size: 9px;
+        color: #16130a;
+        background: var(--ouro);
+        border-radius: 999px;
+        padding: 5px 10px;
+      }
+      .card.desligado { opacity: .55; }
+
+      /* ---------- como funciona ---------- */
+      .passos { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+      .passo {
+        background: var(--painel);
+        border: 1px solid var(--borda);
+        border-radius: 10px;
+        padding: 16px 18px;
+      }
+      .passo h3 { margin: 0 0 8px; font-size: 15px; color: var(--ouro); }
+      .passo p { margin: 0; color: var(--tinta-suave); font-size: 13px; line-height: 1.55; }
+
+      /* ---------- perfil ---------- */
+      .perfil {
+        background: var(--painel);
+        border: 1px solid var(--borda);
+        border-radius: 10px;
+        padding: 16px 18px;
+        display: grid;
+        gap: 12px;
+      }
+      .perfil-linha { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+      .avatar {
+        width: 52px;
+        height: 52px;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-family: var(--pixel);
+        font-size: 18px;
+        color: #fff;
+        border: 2px solid var(--borda);
+        flex: none;
+      }
+      .perfil label { font-size: 12px; color: var(--tinta-suave); display: grid; gap: 4px; }
+      .perfil input[type='text'] {
+        min-height: 38px;
+        font: inherit;
+        font-size: 14px;
+        color: var(--tinta);
+        background: var(--painel-claro);
+        border: 1px solid var(--borda);
+        border-radius: 6px;
+        padding: 4px 10px;
+        min-width: 200px;
+      }
+      #home-slots { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 13px; }
+      #home-slots .slot-vazio { color: var(--tinta-suave); }
+      #home-perfil-aviso { margin: 0; color: var(--ouro); font-size: 13px; }
+      .perfil-stats { margin: 0; color: var(--tinta-suave); font-size: 12px; }
+
+      footer { max-width: 760px; text-align: center; font-size: 13px; color: var(--tinta-suave); line-height: 1.7; }
+      footer a { color: var(--ouro); }
+      code { font-size: 12px; padding: 2px 6px; border-radius: 4px; background: var(--painel-claro); color: var(--tinta); }
+      [hidden] { display: none !important; }
+    </style>
+  </head>
+  <body>
+    <header class="topo">
+      <h1>DINO <span class="ouro">IA</span></h1>
+      <div class="acoes-topo">
+        <span class="carteira-chip" title="Wallet">🪙 <span id="home-carteira">0</span></span>
+        <button type="button" id="botao-idioma" data-i18n-aria="trocarIdioma">English</button>
+      </div>
+    </header>
+
+    <main>
+      <!-- ===== HERO ===== -->
+      <section class="hero" aria-label="Dino IA" data-i18n-aria="secaoJogo">
+        <p class="tagline" data-i18n="tagline">A neural network that taught itself to play the dinosaur game —
+        play it yourself, challenge the golden bot, or watch evolution live.</p>
+        <div class="hero-ctas">
+          <a class="btn btn-primario" href="jogar.html" data-i18n="heroJogar">▶ Play now</a>
+          <a class="btn" href="jogar.html?aba=treino" data-i18n="heroTreinar">Train my bot</a>
+        </div>
+      </section>
+
+      <!-- ===== MODOS ===== -->
+      <section class="secao" aria-label="Game modes">
+        <h2 data-i18n="modosTitulo">Game modes</h2>
+        <div class="cards">
+          <a class="card" href="jogar.html">
+            <h3 data-i18n="abaJogar">Play</h3>
+            <p data-i18n="cardSoloDesc">The classic: jump cacti, duck under birds and grab coins.</p>
+          </a>
+          <a class="card" href="jogar.html?vs">
+            <h3 data-i18n="abaVs">You × Bot</h3>
+            <p data-i18n="cardVsDesc">Race to 100,000 px against the golden bot — or one from your slots.</p>
+          </a>
+          <a class="card" href="jogar.html?chefe">
+            <h3 data-i18n="abaChefe">Boss</h3>
+            <p data-i18n="cardChefeDesc">A giant frog is right behind you. Hurl objects at it before it devours you.</p>
+          </a>
+          <a class="card" href="jogar.html?aba=treino">
+            <h3 data-i18n="abaTreino">Live training</h3>
+            <p data-i18n="cardTreinoDesc">Watch evolution live (1 coin per generation; start with 5 free generations).</p>
+          </a>
+          <div class="card desligado" aria-disabled="true">
+            <span class="chip" data-i18n="emBreve">coming soon</span>
+            <h3>Campanha</h3>
+            <p data-i18n="cardCampanhaDesc">Face pre-trained NPCs in rising difficulty. (F6c)</p>
+          </div>
+          <div class="card desligado" aria-disabled="true">
+            <span class="chip" data-i18n="emBreve">coming soon</span>
+            <h3>Duelo online</h3>
+            <p data-i18n="cardDueloDesc">Challenge a friend by link, best of 3, permanent score. (F7)</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== COMO FUNCIONA ===== -->
+      <section class="secao" aria-label="How it works">
+        <h2 data-i18n="comoFuncionaTitulo">How it works</h2>
+        <div class="passos">
+          <div class="passo">
+            <h3 data-i18n="passo1Titulo">1 · Sensors</h3>
+            <p data-i18n="passo1Texto">The network does not see pixels: it reads distance, height and type of the next obstacle.</p>
+          </div>
+          <div class="passo">
+            <h3 data-i18n="passo2Titulo">2 · Neural network</h3>
+            <p data-i18n="passo2Texto">A tiny 7→8→3 network decides to jump, duck or do nothing — every tick.</p>
+          </div>
+          <div class="passo">
+            <h3 data-i18n="passo3Titulo">3 · Evolution</h3>
+            <p data-i18n="passo3Texto">The genetic algorithm crosses the best and mutates the weights. Survivors teach.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== PERFIL (F6a/F6d) ===== -->
+      <section class="secao" aria-label="Profile">
+        <h2 data-i18n="perfilTitulo">Your profile</h2>
+        <div class="perfil">
+          <div class="perfil-linha">
+            <span class="avatar" id="home-avatar">?</span>
+            <label>
+              <span data-i18n="rotNomeJogador">Name</span>
+              <input type="text" id="home-nome" maxlength="24" autocomplete="off" />
+            </label>
+            <button type="button" id="home-nome-salvar" data-i18n="salvarNome">Save name</button>
+            <span class="carteira-chip" title="Wallet">🪙 <span data-i18n="rotCarteira">Wallet</span>: <span id="home-carteira-perfil">—</span></span>
+          </div>
+          <p class="perfil-stats"><span data-i18n="estatisticas">Statistics</span>: <span id="home-stats">0 · +0</span></p>
+          <ul id="home-slots"></ul>
+          <div class="perfil-linha">
+            <button type="button" id="home-exportar" data-i18n="exportarPerfil">Export profile (JSON)</button>
+            <label class="btn">
+              <span data-i18n="importarPerfil">Import profile</span>
+              <input type="file" id="home-importar" accept="application/json,.json" hidden />
+            </label>
+          </div>
+          <p id="home-perfil-aviso" hidden></p>
+        </div>
+      </section>
+
+      <!-- ===== RANKING (placeholder até a F7) ===== -->
+      <section class="secao" aria-label="Ranking">
+        <h2 data-i18n="rankingTitulo">Top ranking</h2>
+        <div class="passo">
+          <p data-i18n="rankingVazio">The ranking arrives in F7, when duels run on the server.</p>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <span data-i18n-html="rodapeHtml">Default bot: Legend of Speed (JSON)</span><br />
+      <a href="https://github.com/the-Marking/NeuralDino">GitHub</a> · créditos/licenças completos na publicação (F5)
+    </footer>
+
+    <script type="module" src="src/home.js"></script>
+  </body>
+</html>

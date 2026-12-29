@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Dino IA — Debug</title>
+    <style>
+      :root {
+        --fundo: #0f1420;
+        --painel: #171c2b;
+        --painel-claro: #1e2538;
+        --tinta: #e8e8e8;
+        --fraco: #8a93a6;
+        --linha: #2a3350;
+        --destaque: #f2c94c;
+        --bom: #6fcf97;
+        --ruim: #eb5757;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        padding: 18px 22px 40px;
+        background: var(--fundo);
+        color: var(--tinta);
+        font: 13px/1.5 'Courier New', ui-monospace, monospace;
+      }
+      header {
+        display: flex; align-items: baseline; justify-content: space-between;
+        margin-bottom: 16px; flex-wrap: wrap; gap: 8px;
+      }
+      h1 { margin: 0; font-size: 20px; letter-spacing: 1px; }
+      h1 span { color: var(--destaque); }
+      header nav a { color: var(--fraco); }
+      header nav a:hover { color: var(--tinta); }
+      h2 {
+        margin: 0 0 10px; font-size: 14px; letter-spacing: 2px;
+        text-transform: uppercase; color: var(--destaque);
+      }
+      h2 small { color: var(--fraco); letter-spacing: 0; text-transform: none; }
+      .bloco {
+        background: var(--painel); border: 1px solid var(--linha); border-radius: 8px;
+        padding: 14px 16px; margin-bottom: 20px;
+      }
+      .grade {
+        display: grid; gap: 14px;
+        grid-template-columns: minmax(0, 1.4fr) 300px minmax(0, 1fr);
+        align-items: start;
+      }
+      @media (max-width: 1200px) { .grade { grid-template-columns: 1fr; } }
+      canvas {
+        display: block; width: 100%; height: auto;
+        border: 1px solid var(--linha); border-radius: 6px; background: #f7f7f7;
+      }
+      #pip { max-width: 330px; margin-top: 10px; }
+      fieldset {
+        border: 1px solid var(--linha); border-radius: 6px; margin: 0 0 10px;
+        padding: 8px 10px 10px;
+      }
+      legend { color: var(--fraco); font-size: 11px; text-transform: uppercase; letter-spacing: 1px; }
+      label { display: flex; align-items: center; gap: 6px; margin: 5px 0; flex-wrap: wrap; }
+      label input[type='range'] { flex: 1; min-width: 90px; }
+      output { color: var(--destaque); min-width: 46px; text-align: right; }
+      input[type='number'], select, input[type='text'] {
+        background: var(--painel-claro); color: var(--tinta);
+        border: 1px solid var(--linha); border-radius: 4px; padding: 3px 6px;
+        font: inherit;
+      }
+      input[type='number'] { width: 80px; }
+      input[type='text'] { flex: 1; min-width: 120px; }
+      button {
+        background: var(--painel-claro); color: var(--tinta);
+        border: 1px solid var(--linha); border-radius: 4px;
+        padding: 4px 9px; margin: 3px 4px 3px 0; cursor: pointer; font: inherit;
+      }
+      button:hover { border-color: var(--destaque); }
+      pre {
+        margin: 0; padding: 10px; background: #0b0f19; border: 1px solid var(--linha);
+        border-radius: 6px; overflow: auto; font: 12px/1.55 ui-monospace, monospace;
+        color: #cfe3d6; white-space: pre-wrap; min-height: 120px;
+      }
+      .aviso { color: var(--fraco); font-size: 12px; margin: 6px 0 0; }
+      code { background: var(--painel-claro); padding: 1px 5px; border-radius: 3px; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Dino IA <span>debug</span></h1>
+      <nav>
+        <a href="jogar.html">← voltar ao jogo</a> ·
+        <a href="jogar.html?aba=treino">treino ao vivo</a> ·
+        <a id="link-modo" href="debug.html?modo=solo">trocar modo</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="bloco" id="secao-jogo">
+        <h2>Jogo <small id="modo-atual">· VS</small></h2>
+        <div class="grade">
+          <div>
+            <canvas id="tela-jogo" aria-label="Jogo do dino"></canvas>
+            <canvas id="pip" aria-label="Visão do bot"></canvas>
+          </div>
+
+          <div>
+            <fieldset>
+              <legend>Jogador</legend>
+              <label>Velocidade <input id="vel" type="range" min="120" max="1500" step="10" value="340" /> <output id="vel-out">340</output> px/s</label>
+              <label>Moedas <input id="moedas" type="number" min="0" step="1" value="0" /></label>
+              <label><input id="invulneravel" type="checkbox" /> Invulnerável</label>
+              <label>Ciclo
+                <select id="ciclo">
+                  <option value="auto">automático</option>
+                  <option value="0">dia fixo</option>
+                  <option value="1">noite fixa</option>
+                </select>
+              </label>
+              <label><input id="pulos-infinitos" type="checkbox" /> Pulos infinitos</label>
+              <label><input id="escudo" type="checkbox" /> Escudo equipado</label>
+              <label><input id="ima" type="checkbox" /> Ímã equipado (8 s)</label>
+            </fieldset>
+
+            <fieldset>
+              <legend>Próximo obstáculo</legend>
+              <label>
+                <select id="tipo-proximo">
+                  <option value="cacto">cacto</option>
+                  <option value="passaro">pássaro</option>
+                  <option value="moeda">moeda</option>
+                  <option value="escudo">escudo</option>
+                  <option value="ima">ímã</option>
+                  <option value="buraco">buraco (caverna)</option>
+                  <option value="parede">parede (pulo duplo)</option>
+                </select>
+                <button id="forcar">Forçar</button>
+              </label>
+              <button id="limpar">Limpar pista</button>
+            </fieldset>
+
+            <fieldset>
+              <legend>Pausa</legend>
+              <button id="pausar">⏸ Pausar</button>
+              <button id="step">⏭ 1 tick</button>
+            </fieldset>
+
+            <fieldset>
+              <legend>Bot por ID</legend>
+              <select id="genoma-bot">
+                <option value="genomas/legend-of-speed.json">legend-of-speed</option>
+                <option value="genomas/legend-of-distance.json">legend-of-distance</option>
+                <option value="genomas/melhor.json">melhor</option>
+              </select>
+              <label>
+                <input id="genoma-livre" type="text" placeholder="ou caminho: genomas/x.json" />
+              </label>
+              <button id="aplicar-bot">Aplicar bot</button>
+              <p class="aviso" id="bot-status"></p>
+            </fieldset>
+
+            <fieldset>
+              <legend>Ações</legend>
+              <button id="matar">Matar dino</button>
+              <button id="reiniciar">Reiniciar</button>
+            </fieldset>
+          </div>
+
+          <div>
+            <h2 style="margin-top: 4px">Inspeção</h2>
+            <pre id="inspetor">aguardando o jogo…</pre>
+          </div>
+        </div>
+      </section>
+
+      <section class="bloco" id="secao-treino">
+        <h2>Treino <small>(motor headless)</small></h2>
+        <div class="grade">
+          <div><canvas id="tela-treino" aria-label="Treino"></canvas></div>
+          <div>
+            <fieldset>
+              <legend>Controles</legend>
+              <button id="tr-pausar">⏸ Pausar</button>
+              <button id="tr-step">⏭ 1 tick</button>
+              <button id="tr-geracao">⏩ 1 geração</button>
+              <button id="tr-reiniciar">Reiniciar</button>
+              <label>Velocidade <input id="tr-vel" type="range" min="1" max="100" value="1" /> <output id="tr-vel-out">1×</output></label>
+              <label><input id="tr-corrida" type="checkbox" /> Modo corrida</label>
+            </fieldset>
+            <p class="aviso">O modo corrida fecha a geração no primeiro que chega e semeia a próxima com o genoma dele.</p>
+          </div>
+          <div><pre id="tr-inspetor">aguardando o treino…</pre></div>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="src/main-debug.js"></script>
+  </body>
+</html>

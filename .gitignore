@@ -1,0 +1,33 @@
+# Dependências (não usamos nenhuma, mas se um dia usar)
+node_modules/
+
+# Logs e temporários
+*.log
+.DS_Store
+Thumbs.db
+
+# Histórico de treino é gerado a cada execução; o campeão é versionado
+genomas/historico.csv
+genomas/*/historico.csv
+genomas/treino-*/
+genomas/*.tmp
+
+# Sessões antigas do agente: o resumo versionável vive em CONVERSAS.md;
+# os originais ficam arquivados FORA do projeto (arquivo-dino-ia/)
+chat1
+chat2
+chat3
+chatUI1
+chat*.json
+
+# Skills do agente: versiona só o skills-lock.json (3 KB) e reinstala com ele
+.agents/
+
+# Python (tools/) e a pasta de publicação gerada por tools/publicar.py
+__pycache__/
+*.pyc
+dist/
+
+# Editores
+.vscode/
+.idea/

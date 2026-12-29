@@ -1,0 +1,18 @@
+[
+  {"id": "oak_buckler", "name": "Oak Buckler", "grip_pivot": [15.5, 13.5], "tip": [8.5, 19.5], "blade_angle_deg": 0, "frames": [0, 5]},
+  {"id": "iron_kite", "name": "Iron Kite", "grip_pivot": [15.5, 14.5], "tip": [14.5, 24.5], "blade_angle_deg": 0, "frames": [6, 11]},
+  {"id": "crusader_heater", "name": "Crusader Heater", "grip_pivot": [15.5, 13.5], "tip": [11.5, 21.5], "blade_angle_deg": 0, "frames": [12, 17]},
+  {"id": "bulwark_tower", "name": "Bulwark Tower", "grip_pivot": [15.5, 14.5], "tip": [9.5, 25.5], "blade_angle_deg": 0, "frames": [18, 23]},
+  {"id": "longship_round", "name": "Longship Round", "grip_pivot": [15.5, 13.5], "tip": [7.5, 21.5], "blade_angle_deg": 0, "frames": [24, 29]},
+  {"id": "legion_scutum", "name": "Legion Scutum", "grip_pivot": [15.5, 13.5], "tip": [7.5, 25.5], "blade_angle_deg": 0, "frames": [30, 35]},
+  {"id": "thorn_targe", "name": "Thorn Targe", "grip_pivot": [15.5, 13.5], "tip": [9.5, 22.5], "blade_angle_deg": 0, "frames": [36, 41]},
+  {"id": "aegis_hex", "name": "Aegis Hex", "grip_pivot": [15.5, 14.5], "tip": [9.5, 24.5], "blade_angle_deg": 0, "frames": [42, 47]},
+  {"id": "grinning_skull", "name": "Grinning Skull", "grip_pivot": [15.5, 14.5], "tip": [10.5, 24.5], "blade_angle_deg": 0, "frames": [48, 53]},
+  {"id": "prism_ward", "name": "Prism Ward", "grip_pivot": [15.5, 13.5], "tip": [13.5, 23.5], "blade_angle_deg": 0, "frames": [54, 59]},
+  {"id": "wyrmscale", "name": "Wyrmscale", "grip_pivot": [15.5, 13.5], "tip": [11.5, 22.5], "blade_angle_deg": 0, "frames": [60, 65]},
+  {"id": "emberheart", "name": "Emberheart", "grip_pivot": [15.5, 13.5], "tip": [7.5, 20.5], "blade_angle_deg": 0, "frames": [66, 71]},
+  {"id": "moonmirror", "name": "Moonmirror", "grip_pivot": [15.5, 13.5], "tip": [7.5, 21.5], "blade_angle_deg": 0, "frames": [72, 77]},
+  {"id": "sylvan_leafguard", "name": "Sylvan Leafguard", "grip_pivot": [15.5, 13.5], "tip": [9.5, 20.5], "blade_angle_deg": 0, "frames": [78, 83]},
+  {"id": "shellback", "name": "Shellback", "grip_pivot": [15.5, 13.5], "tip": [9.5, 22.5], "blade_angle_deg": 0, "frames": [84, 89]},
+  {"id": "sunwrought_aegis", "name": "Sunwrought Aegis", "grip_pivot": [15.5, 13.5], "tip": [7.5, 21.5], "blade_angle_deg": 0, "frames": [90, 95]}
+]

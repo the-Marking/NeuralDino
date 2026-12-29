@@ -1,0 +1,16 @@
+LICENSE
+
+You MAY:
+- use these assets in personal and commercial games, apps, videos and other projects
+- edit and recolour them
+
+You MAY NOT:
+- resell, share or redistribute the asset files, edited or not, as assets (including asset packs and templates)
+- sell them as stand-alone art or merchandise (prints, stickers, shirts and so on)
+- use them to train machine-learning models
+- use them for NFTs
+
+
+You MUST:
+- give credit where your project lists its credits (or in its description if it has none): name the creator
+  of this asset pack and link to its itch.io page
