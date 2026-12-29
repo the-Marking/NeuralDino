@@ -647,6 +647,30 @@ começar a **página inicial**.
 - **F6b** (slots 6–15 + cosméticos) e **F6c** (campanha + duelo local);
   visual final da home e publicação Netlify no chat de UI/publicação.
 
+### Continuação da mesma sessão (29/12, 2ª parte) — Git + UI mobile
+
+- **Git:** esta pasta virou repo (`git init`), commit `0fafdf1` (449 arquivos)
+  enviado a `github.com/the-Marking/NeuralDino` com `--force-with-lease`; o
+  403 inicial era credencial antiga da conta `gemsilva` — entradas apagadas do
+  Gerenciador de Credenciais do Windows. Home aprovada pelo dono (visual
+  provisório; ele criará imagens/sons próprios no futuro).
+- **Ajuda "?" no treino pago:** População, Taxa de mutação e Sigma ganharam
+  `?` dourado com balão no hover/foco (textos PT/EN no `idioma.js`).
+- **UI mobile (teste real do dono num Redmi Note 14, seguindo o sketch dele):**
+  abas de modo numa linha arrastável; ordem HUD → canvas → botões →
+  alternador → estatísticas → painel do bot; canvas na proporção natural
+  660×320 (~2:1, sem corte — os cortes 660×205/175 foram revertidos porque
+  ficaram menores e fatiaram o dino na caverna); botões Pular/Agachar grandes
+  como padrão (gestual = barra única de BOOST no VS, alternador ⟳, mesma chave
+  `dino-ia-gesto-toque`); HUD compacto acima do canvas (`#hud-partida`: timer +
+  progresso VS `Você/Bot/BOOST` ou timer + moedas no solo/chefe; desktop
+  inalterado); aba Início removida e logo DINO IA virou link para `index.html`.
+- **Verificação:** 97/97 testes; navegador sem erros (HUD preenchido no VS e
+  no solo). Mudanças desta 2ª parte ainda sem commit/push quando estes docs
+  foram atualizados.
+- **Pendências:** validação visual do dono no celular; commit/push desta leva;
+  F6b/F6c; Netlify (chat de publicação).
+
 ---
 
 ## Linha do tempo consolidada
@@ -789,12 +813,15 @@ Três máquinas: `gemsi` (chat1) → `Micro` (chat2/3, chatUI1) → máquina atu
   (backend/login/elo). Publicação provisória no **Netlify** e visual final da
   home seguem no chat de UI/publicação.
 - **Pendências herdadas:** validação visual humana (VS/turbo/gesto + F6a/home);
-  publicar e testar a URL pública + celular real; `og:url`/`og:image` finais;
-  **commit/push** — a pasta desta sessão (`bagui-do-davz\...`) **não é clone
-  git**, então nada foi commitado aqui.
+  publicar e testar a URL pública + celular real; `og:url`/`og:image` finais.
+- **Git (resolvido):** repo inicializado nesta pasta e commit `0fafdf1`
+  (F6a/F6d) enviado ao GitHub com `--force-with-lease`; a 2ª parte da sessão
+  (ajuda "?", UI mobile, HUD, logo) ficou **sem commit/push**.
 - **Armadilhas novas ao retomar** (além das anteriores): home é `index.html`,
   jogo é `jogar.html` (links antigos `index.html?vs` agora caem na home —
   usar `jogar.html?vs`/`jogar.html?aba=treino`); `servir.py` zumbi na porta
   8000 responde vazio — matar o dono da porta antes de culpar o código;
   treino no navegador só roda com orçamento pago (setup abre primeiro;
-  "assistir campeão" não gasta); `?debug` não credita moedas de propósito.
+  "assistir campeão" não gasta); `?debug` não credita moedas de propósito;
+  no celular o HUD principal é `#hud-partida` (acima do canvas) e o canvas é
+  o mundo inteiro 660×320.

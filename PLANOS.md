@@ -325,7 +325,8 @@ Dividida em 4 sub-fases (uma sessão cada); detalhes em §5.1.1.
       como "em breve"), como funciona, perfil (nome, carteira, slots, export/import) e ranking
       placeholder. *(estrutura feita; visual final no chat de UI/publicação)*
 - [x] Pronto: home navegável com os cards dos modos *(verificado no navegador em 29/12/2026;
-      validação visual do dono pendente)*
+      visual aprovado pelo dono no mesmo dia — ele pretende trocar por imagens/sons próprios
+      no futuro, nada feito ainda; refinamento final segue no chat de UI/publicação)*
 
 ### F7 — Conta e ranking (**com servidor pequeno**) ✅ decisões fechadas em 29/12/2026
 Dividida em 3 sub-fases; detalhes em §5.1.1.

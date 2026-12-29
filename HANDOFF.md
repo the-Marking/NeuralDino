@@ -717,6 +717,14 @@ pendentes). O que entrou:
   cosméticos) → F6c. Visual final da home e publicação Netlify seguem no
   chat de UI/publicação.
 
+**Visual da home aprovado pelo dono (29/12/2026):** o dono gostou do visual
+atual da home (declarado provisório: ele pretende criar imagens e sons
+próprios para adicionar depois — nada feito ainda). A validação visual do
+loop da F6a (joga → treina → salva → corre contra o bot) segue pendente.
+Git: commit `0fafdf1` enviado ao GitHub nesta máquina (repo inicializado
+nesta pasta; credenciais antigas de outra conta foram apagadas do Windows —
+403 resolvido, push com `--force-with-lease`).
+
 **Publicação provisória pelo Netlify (29/12/2026, decisão do dono):** o dono
 decidiu começar a publicação (de modo provisório) pelo **Netlify** — a
 recomendação anterior (Cloudflare Pages) fica como opção para depois. Passos:
@@ -769,3 +777,42 @@ planejamento do multijogador fechado (nada implementado ainda; contrato em
   bot, chefe bot × bot com itens para atrapalhar adversários; economia própria.
 - **Próximo passo de código:** F6a. Em paralelo (chat de publicação): publicar
   a `dist/` provisória no Netlify e fechar a OG image da F5.
+
+**Git + UI mobile (29/12/2026, 2ª parte da sessão):** depois do commit
+`0fafdf1` (F6a/F6d; repo inicializado nesta pasta, push ao GitHub com
+`--force-with-lease` — o 403 era credencial antiga da conta `gemsilva`, apagada
+do Gerenciador de Credenciais do Windows), o dono testou o jogo no celular
+(Redmi Note 14) e pediu ajustes visuais, todos em `jogar.html` + `src/jogo.js`
++ `src/main.js` + `src/idioma.js` (simulação intacta; `node --test` **97/97**):
+
+- **Ajuda "?" no treino pago:** População, Taxa de mutação e Sigma ganharam um
+  `?` dourado com balão explicativo no hover/foco (foco cobre o toque); textos
+  PT/EN em `ajudaPopulacao`/`ajudaTaxaMutacao`/`ajudaSigma` no `idioma.js`.
+- **Abas de modo numa linha arrastável** (≤900px): rolam na horizontal sem
+  quebra (fonte 10px, altura 40px, scrollbar escondida). A aba **Início** saiu
+  e o **logo DINO IA virou link para `index.html`** (`.logo-link`).
+- **Layout do sketch do dono no celular:** ordem HUD → canvas → botões →
+  alternador → estatísticas → painel do bot (VS) → teclas → cartão, via
+  `display:contents` em `.palco`/`.lateral` + `order`. Canvas fica na
+  **proporção natural 660×320 (~2:1, mundo inteiro, sem corte)** — cortes
+  tentados antes (660×205 e 660×175) foram revertidos: ficou menor e fatiou o
+  dino na caverna (classe `na-caverna` removida do `jogo.js`). Margens
+  laterais de 6px no celular.
+- **Botões x gestual:** botões Pular/Agachar (72px; 54px ≤700px) são o
+  **padrão** no 1º acesso (`dino-ia-gesto-toque === '1'` = gestual); no modo
+  gestual os botões somem e uma **barra única de BOOST** (só VS) aparece; o
+  botão ⟳ alterna e grava na mesma chave do localStorage de antes (a checkbox
+  antiga saiu).
+- **HUD compacto acima do canvas** (`#hud-partida`, só ≤900px; escondido no
+  desktop): timer + progresso do VS (`Você: X/100000px · Bot: Y/... ·
+  BOOST n/15`, com pronto/ativoagora) ou timer + 🪙 moedas (solo/chefe).
+  No mobile o painel lateral do VS fica só com seletor de bot + PiP (sem título
+  nem placar duplicado) e o painel "Tempo de corrida" do solo/chefe some.
+  `jogo.js` alimenta os dois conjuntos (`stat-*` e `hud-*`).
+- **Estado:** as mudanças desta 2ª parte **ainda estão sem commit/push** no
+  momento deste handoff (docs atualizados a pedido do dono antes do commit).
+  Gate aberto: validação visual do dono no Redmi; depois **F6b**.
+- **Armadilha:** um `servir.py` zumbi na porta 8000 responde vazio
+  (`ERR_EMPTY_RESPONSE`) ou continua como ouvinte após `Stop-Process` — matar
+  pelo dono da porta (`Get-NetTCPConnection -LocalPort 8000`) e conferir a
+  contagem antes de subir de novo.

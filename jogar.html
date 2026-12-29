@@ -73,6 +73,8 @@
         text-shadow: 3px 3px 0 #000;
       }
       .topo h1 .ouro { color: var(--ouro); }
+      .topo h1 .logo-link { color: inherit; text-decoration: none; display: inline-block; }
+      .topo h1 .logo-link:hover { filter: brightness(1.15); }
       .topo p { margin: 0; color: var(--tinta-suave); font-size: 13px; line-height: 1.45; max-width: 540px; }
       .abas {
         display: flex;
@@ -185,6 +187,41 @@
       .placar-vs .boost { font-weight: 700; }
       .placar-vs .boost.pronto { color: var(--perigo); }
       .placar-vs .boost.ativoagora { color: #7ee081; }
+      /* HUD compacto do celular (sketch do dono): faixa timer + progresso
+         acima do canvas; no desktop fica escondido (o painel lateral mostra) */
+      .hud-partida { display: none; gap: 8px; }
+      .hud-tempo, .hud-progresso {
+        background: var(--painel);
+        border: 1px solid var(--borda);
+        border-radius: 10px;
+        padding: 8px 12px;
+        display: flex;
+        align-items: center;
+      }
+      .hud-tempo {
+        flex: 0 0 auto;
+        font-family: var(--pixel);
+        font-size: 13px;
+        color: var(--ouro);
+        text-shadow: 2px 2px 0 #000;
+      }
+      .hud-progresso { flex: 1 1 auto; min-width: 0; font-size: 13px; }
+      .hud-vs { display: none; }
+      body[data-modo='vs'] .hud-vs { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; }
+      .hud-vs .voce { color: var(--tinta); }
+      .hud-vs .bot { color: var(--ouro); }
+      .hud-vs .boost { font-weight: 700; }
+      .hud-vs .boost.pronto { color: var(--perigo); }
+      .hud-vs .boost.ativoagora { color: #7ee081; }
+      .hud-solo { display: none; }
+      body[data-modo='solo'] .hud-solo,
+      body[data-modo='chefe'] .hud-solo {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        color: var(--ouro);
+        font-weight: 700;
+      }
       .stats-lista { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; margin: 0; font-size: 13px; }
       .stats-lista .linha { display: flex; flex-direction: column; gap: 1px; }
       .stats-lista dt { color: var(--tinta-suave); margin: 0; font-size: 11px; }
@@ -196,16 +233,65 @@
         .cartao { padding: 10px 14px; font-size: 13px; }
       }
       @media (max-width: 900px) {
-        /* celular/estreito: a coluna desce e a página volta a rolar normalmente */
+        /* celular/estreito (sketch do dono, 29/12): página rola; ordem vira
+           HUD (timer+progresso) -> canvas -> botões -> alternador ->
+           estatísticas -> painel do bot -> teclas -> cartão (display:contents
+           dissolve palco/lateral para reordenar os filhos no flex da seção) */
         body[data-modo='solo'],
         body[data-modo='vs'],
         body[data-modo='chefe'] { height: auto; overflow: visible; }
-        #secao-jogo { width: 100%; }
-        .palco { grid-template-columns: 1fr; }
-        .lateral { grid-template-columns: 1fr 1fr; }
+        #secao-jogo { width: 100%; display: flex; flex-direction: column; }
+        .palco, .lateral { display: contents; }
+        #hud-partida { display: flex; order: 1; }
+        .moldura { order: 2; }
+        .toque, .barra-boost { order: 3; }
+        .linha-controles { order: 4; }
+        .lateral > .painel-mini:last-child { order: 5; }
+        .lateral > .painel-mini:first-child { order: 6; }
+        .teclas { order: 7; }
+        .cartao { order: 8; }
+        /* no VS o placar já mora no HUD acima do canvas: o painel fica só com
+           o seletor de bot e o PiP (e sem título no celular) */
+        body[data-modo='vs'] .lateral > .painel-mini:first-child > h2 { display: none; }
+        body[data-modo='vs'] .lateral .placar-vs { display: none; }
+        /* no solo/chefe o timer já está no HUD: some o painel "Tempo de corrida" */
+        body[data-modo='solo'] .lateral > .painel-mini:first-child,
+        body[data-modo='chefe'] .lateral > .painel-mini:first-child { display: none; }
+        .cronometro { font-size: 22px; padding: 8px 0 4px; }
+        /* abas de modo numa linha só, arrastável para o lado (pedido do dono):
+           em vez de quebrar em 3 linhas, a fileira rola na horizontal */
+        .topo { flex-direction: column; align-items: stretch; gap: 8px; }
+        .topo h1 { font-size: 18px; }
+        .abas {
+          flex-wrap: nowrap;
+          overflow-x: auto;
+          width: 100%;
+          padding-bottom: 4px;
+          scrollbar-width: none;
+          -webkit-overflow-scrolling: touch;
+        }
+        .abas::-webkit-scrollbar { display: none; }
+        .abas a, .abas button {
+          flex: 0 0 auto;
+          white-space: nowrap;
+          padding: 8px 12px;
+          min-height: 40px;
+          font-size: 10px;
+        }
       }
-      @media (max-width: 560px) {
-        .lateral { grid-template-columns: 1fr; }
+      @media (max-width: 700px) {
+        /* retrato estreito: some o subtítulo e o topo aperta (canvas maior) */
+        .topo p { display: none; }
+        .topo h1 { margin: 0; }
+        /* botões de toque menores em retrato (pedido do dono) */
+        .toque button { min-height: 54px; font-size: 12px; }
+        /* canvas do JOGO na proporção do sketch do dono (~2:1 = o mundo
+           inteiro 660x320, sem cortar: a caverna cabe embaixo e o dino não é
+           fatiado quando entra nela). Margens laterais estreitas para o
+           canvas encostar nas bordas como no Dino original do Chrome */
+        body { padding-left: 6px; padding-right: 6px; }
+        .topo { width: 100%; }
+        .cronometro-legenda { display: none; }
       }
       canvas {
         display: block;
@@ -261,10 +347,10 @@
       @media (pointer: coarse) { .toque { display: flex; } }
       .toque button {
         font-family: var(--pixel);
-        font-size: 12px;
+        font-size: 13px;
         flex: 1 1 160px;
         max-width: 280px;
-        min-height: 56px;
+        min-height: 72px;
         touch-action: none; /* segurar para agachar não pode rolar a página junto */
         user-select: none;
         -webkit-user-select: none;
@@ -286,6 +372,25 @@
       }
       @media (pointer: coarse) { .config-toque { display: flex; } }
       .config-toque input { width: 20px; height: 20px; accent-color: var(--ouro); }
+      /* modo gestual x botões (mobile): no gestual os botões somem e uma
+         barra só dispara o boost (só existe no VS); o alternador é o
+         botãozinho ⟳ (substituiu a checkbox, mesma preferência salva) */
+      .barra-boost {
+        display: none;
+        width: 100%;
+        margin-top: 10px;
+        min-height: 64px;
+        font-family: var(--pixel);
+        font-size: 13px;
+        color: #16130a;
+        background: var(--perigo);
+        border-color: var(--perigo);
+      }
+      body[data-controles='gestual'][data-modo='vs'] .barra-boost { display: flex; }
+      body[data-controles='gestual'] .toque-botoes { display: none !important; }
+      .linha-controles { display: none; justify-content: flex-end; margin-top: 8px; }
+      @media (pointer: coarse) { .linha-controles { display: flex; } }
+      .alternar-controles { min-height: 40px; padding: 8px 12px; font-size: 12px; }
 
       .cartao {
         background: var(--painel);
@@ -406,12 +511,11 @@
   <body data-modo="solo">
     <header class="topo">
       <div class="marca">
-        <h1>DINO <span class="ouro">IA</span></h1>
+        <h1><a class="logo-link" href="index.html" title="Início" data-i18n-title="abaInicio">DINO <span class="ouro">IA</span></a></h1>
         <p data-i18n="tagline">A neural network that taught itself to play the dinosaur game —
         play it yourself, challenge the golden bot, or watch evolution live.</p>
       </div>
       <nav class="abas" aria-label="Dino IA modes" data-i18n-aria="navModos">
-        <a href="index.html" data-i18n="abaInicio">Home</a>
         <a href="jogar.html" data-aba="solo" data-i18n="abaJogar">Play</a>
         <a href="jogar.html?vs" data-aba="vs" data-i18n="abaVs">You × Bot</a>
         <a href="jogar.html?chefe" data-aba="chefe" data-i18n="abaChefe">Boss</a>
@@ -423,6 +527,19 @@
     <main>
       <!-- ===== ABA: JOGAR / VOCÊ × BOT ===== -->
       <section id="secao-jogo" aria-label="Game" data-i18n-aria="secaoJogo">
+        <!-- HUD compacto do celular (sketch do dono): timer + progresso acima
+             do canvas; no desktop fica escondido (o painel lateral mostra) -->
+        <div id="hud-partida" class="hud-partida">
+          <div class="hud-tempo" id="hud-tempo">00:00</div>
+          <div class="hud-progresso">
+            <div class="hud-vs">
+              <span class="voce" id="hud-voce" data-i18n="voceInicial">Você: 0</span>
+              <span class="bot" id="hud-bot">Bot: 0</span>
+              <span class="boost" id="hud-boost"></span>
+            </div>
+            <div class="hud-solo">🪙 <b id="hud-moedas">0</b></div>
+          </div>
+        </div>
         <div class="palco">
           <div class="moldura">
             <canvas id="tela-jogo" width="1320" height="640" aria-label="Dino game" data-i18n-aria="canvasJogo"></canvas>
@@ -476,16 +593,18 @@
           <span class="so-toque-info">· on touch: hold the screen to duck (in mid-air, dive) and release to jump — quick tap in mid-air = 2nd jump</span>
         </div>
 
-        <div class="toque" style="margin-top:10px" aria-label="Touch buttons" data-i18n-aria="botoesToque">
+        <div class="toque toque-botoes" style="margin-top:10px" aria-label="Touch buttons" data-i18n-aria="botoesToque">
           <button type="button" data-toque="Space" data-i18n="toquePular">▲ Jump</button>
           <button type="button" data-toque="ArrowDown" data-i18n="toqueAgachar">▼ Duck</button>
           <button type="button" id="toque-boost" class="so-vs">⚡ Boost (15)</button>
         </div>
 
-        <label class="config-toque">
-          <input type="checkbox" id="config-gesto-toque" checked />
-          <span data-i18n="gestoToque">Touch gesture: hold to duck (in mid-air, dive) · release to jump</span>
-        </label>
+        <!-- modo gestual: uma barra só dispara o boost (sketch do dono, 29/12) -->
+        <button type="button" id="barra-boost-gestual" class="barra-boost">⚡ <span data-i18n="boostBarra">BOOST</span></button>
+
+        <div class="linha-controles">
+          <button type="button" id="alternar-controles" class="alternar-controles">⟳ <span id="alternar-controles-texto">Use buttons</span></button>
+        </div>
 
         <div class="cartao so-solo" style="margin-top:14px" data-i18n-html="cartaoSoloHtml">
           <b>How to play:</b> press space to start. Cacti call for a jump, birds call for a

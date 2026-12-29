@@ -157,9 +157,13 @@ export async function criarJogoHumano(canvas, opcoes = {}) {
     if (dedoPointerId === null || e.pointerId !== dedoPointerId) return;
     dedoPointerId = null;
     input.agachar = false;
-    // soltar = pular. Em estado parado (morto/fim de corrida) NÃO dispara:
-    // levantar o dedo não pode reiniciar a corrida por acidente — para
-    // recomeçar continua valendo o Espaço/botão Pular.
+    // soltar = pular. No solo morto/vencido, soltar o dedo É o toque de
+    // reiniciar (no mobile não há Espaço sob o dedo); no VS parado NÃO
+    // dispara — levantar o dedo não pode reiniciar a corrida por acidente.
+    if (!modoVS && (estado === 'morreu' || estado === 'venceu')) {
+      if (pularAoSoltar) reiniciar();
+      return;
+    }
     const emJogo =
       estado === 'iniciando' || estado === 'jogando' || estado === 'vsPreparando' || estado === 'vsCorrendo';
     if (pularAoSoltar && emJogo) pulsoPulo();
@@ -174,6 +178,8 @@ export async function criarJogoHumano(canvas, opcoes = {}) {
     'stat-moedas', 'stat-velocidade', 'stat-ciclo', 'linha-caverna', 'stat-caverna',
     'linha-escudo', 'stat-escudo', 'linha-ima', 'stat-ima', 'stat-voce', 'stat-bot', 'stat-boost',
     'linha-chefe', 'stat-chefe-vida', 'linha-chefe-batidas', 'stat-chefe-batidas',
+    // HUD compacto do celular (mesma informação, faixa acima do canvas)
+    'hud-tempo', 'hud-voce', 'hud-bot', 'hud-boost', 'hud-moedas',
   ]) {
     painelEls[id] = document.getElementById(id);
   }
@@ -189,7 +195,10 @@ export async function criarJogoHumano(canvas, opcoes = {}) {
   /** Atualiza os #stat-* da página (ausente = pagina sem painel, não quebra). */
   function atualizarPainel(pontosAtual) {
     if (!painelEls['stat-distancia']) return;
-    if (painelEls['stat-tempo']) painelEls['stat-tempo'].textContent = formatarTempo(mundo.tick);
+    const tempo = formatarTempo(mundo.tick);
+    if (painelEls['stat-tempo']) painelEls['stat-tempo'].textContent = tempo;
+    if (painelEls['hud-tempo']) painelEls['hud-tempo'].textContent = tempo;
+    if (painelEls['hud-moedas']) painelEls['hud-moedas'].textContent = String(mundo.moedasPegadas || 0);
     painelEls['stat-distancia'].textContent =
       mundo.config.corrida
         ? `${Math.floor(mundo.distancia)}/${CORRIDA.metaPx}px`
@@ -238,21 +247,30 @@ export async function criarJogoHumano(canvas, opcoes = {}) {
       }
     }
     if (modoVS && painelEls['stat-voce']) {
-      painelEls['stat-voce'].textContent = `${t('vocePlacar')}${Math.floor(mundo.distancia)}/${CORRIDA.metaPx}px`;
-      painelEls['stat-bot'].textContent = `Bot: ${Math.floor(mundoBot.distancia)}/${CORRIDA.metaPx}px`;
-      const boostEl = painelEls['stat-boost'];
-      if (boostEl) {
-        if (mundo.tick - ultimoBoostTick < CORRIDA.boostTicks) {
-          boostEl.textContent = t('boostAtivo');
-          boostEl.className = 'boost ativoagora';
-        } else if (podeBoost()) {
-          boostEl.textContent = 'BOOST: ↓↓↓';
-          boostEl.className = 'boost pronto';
-        } else {
-          // energia acumulada: 15 moedas liberam o boost
-          boostEl.textContent = `BOOST: ${mundo.moedasPegadas}/${CORRIDA.boostMoedas}`;
-          boostEl.className = 'boost';
-        }
+      const voce = `${t('vocePlacar')}${Math.floor(mundo.distancia)}/${CORRIDA.metaPx}px`;
+      const bot = `Bot: ${Math.floor(mundoBot.distancia)}/${CORRIDA.metaPx}px`;
+      painelEls['stat-voce'].textContent = voce;
+      painelEls['stat-bot'].textContent = bot;
+      if (painelEls['hud-voce']) painelEls['hud-voce'].textContent = voce;
+      if (painelEls['hud-bot']) painelEls['hud-bot'].textContent = bot;
+      // o mesmo texto/classe de boost vai para o painel lateral e para o HUD
+      let boostTexto, boostClasse;
+      if (mundo.tick - ultimoBoostTick < CORRIDA.boostTicks) {
+        boostTexto = t('boostAtivo');
+        boostClasse = 'boost ativoagora';
+      } else if (podeBoost()) {
+        boostTexto = 'BOOST: ↓↓↓';
+        boostClasse = 'boost pronto';
+      } else {
+        // energia acumulada: 15 moedas liberam o boost
+        boostTexto = `BOOST: ${mundo.moedasPegadas}/${CORRIDA.boostMoedas}`;
+        boostClasse = 'boost';
+      }
+      for (const id of ['stat-boost', 'hud-boost']) {
+        const boostEl = painelEls[id];
+        if (!boostEl) continue;
+        boostEl.textContent = boostTexto;
+        boostEl.className = boostClasse;
       }
     }
   }

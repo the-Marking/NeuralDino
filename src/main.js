@@ -81,6 +81,12 @@ function ligarBotoesDeToque(handleJogo) {
     e.preventDefault();
     handleJogo?.usarBoost?.();
   });
+  // barra de boost do modo gestual (uma barra só, no lugar dos botões)
+  const barraBoost = document.getElementById('barra-boost-gestual');
+  barraBoost?.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    handleJogo?.usarBoost?.();
+  });
 }
 
 /** Aba Treino ao vivo: carrega o motor F3 sob demanda (só nesta aba). */
@@ -179,17 +185,25 @@ async function iniciarJogo() {
     }
   }
 
-  // gesto de toque (mobile): preferência persistida do jogador
+  // modo de controle no toque (mobile): gestual (segurar/soltar na tela) ou
+  // botões grandes — botão alternador ⟳ (sketch do dono, 29/12/2026) no lugar
+  // da checkbox antiga; a preferência continua na mesma chave do localStorage.
   let handleJogo = null;
-  const gestoToque = localStorage.getItem('dino-ia-gesto-toque') !== '0';
-  const configGesto = document.getElementById('config-gesto-toque');
-  if (configGesto) {
-    configGesto.checked = gestoToque;
-    configGesto.addEventListener('change', () => {
-      localStorage.setItem('dino-ia-gesto-toque', configGesto.checked ? '1' : '0');
-      handleJogo?.gestoToque?.(configGesto.checked);
-    });
+  // padrão inicial = botões (descoberta no 1º toque); quem salvou '1' antes
+  // (checkbox antiga) continua no gestual — a chave é a mesma
+  let gestoToque = localStorage.getItem('dino-ia-gesto-toque') === '1';
+  function aplicarModoControles() {
+    document.body.dataset.controles = gestoToque ? 'gestual' : 'botoes';
+    const textoBotao = document.getElementById('alternar-controles-texto');
+    if (textoBotao) textoBotao.textContent = t(gestoToque ? 'alternarControlesBotoes' : 'alternarControlesGestual');
   }
+  aplicarModoControles();
+  document.getElementById('alternar-controles')?.addEventListener('click', () => {
+    gestoToque = !gestoToque;
+    localStorage.setItem('dino-ia-gesto-toque', gestoToque ? '1' : '0');
+    aplicarModoControles();
+    handleJogo?.gestoToque?.(gestoToque);
+  });
 
   handleJogo = await criarJogoHumano(canvas, {
     seed,
