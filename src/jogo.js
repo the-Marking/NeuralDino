@@ -4,12 +4,13 @@
 // cada corredor tem seu próprio mundo, criado com a MESMO seed — os
 // obstáculos são idênticos e a corrida é justa (mesmo curso, mesma régua).
 
-import { criarMundo, passo, lerSensores, ACAO, proximoObstaculo } from './core/mundo.js';
+import { criarMundo, passo, lerSensores, ACAO, proximoObstaculo, drenarEventos } from './core/mundo.js';
 import { criarExecutor, escolherAcao } from './core/rede.js';
 import { deJson } from './core/genoma.js';
 import { JOGO, MUNDO, SENSORES, ANIMACAO, PONTUACAO, CORRIDA, IMA, REDE, CHEFE } from './config.js';
 import { criarRender } from './render.js';
 import { t } from './idioma.js';
+import { tocar, iniciarAudio } from './audio.js';
 
 /** Cor do bot no modo VS (o dourado do líder da F3). */
 const COR_BOT = '#f2c94c';
@@ -74,6 +75,14 @@ export async function criarJogoHumano(canvas, opcoes = {}) {
   let executorBot = modoVS ? criarExecutor(genomaBot) : null;
   const bufBot = new Float64Array(SENSORES.quantidade);
 
+  // ---------- modo chefe: assist do Legend of Beasts ----------
+  // (inicializado depois dos mundos, para usar a MESMA seed do mundo humano)
+  let genomaWatch = null;
+  let executorWatch = null;
+  let mundoWatch = null;
+  let renderWatchPip = null;
+  const bufWatch = new Float64Array(SENSORES.quantidade);
+
   // seed fixa (?seed=) => mesma corrida sempre; senão, curso novo a cada corrida
   const seedFixa = Number.isFinite(opcoes.seed) ? opcoes.seed : null;
 
@@ -88,6 +97,25 @@ export async function criarJogoHumano(canvas, opcoes = {}) {
   // primeiro em CORRIDA.metaPx vence; bater desacelera em vez de matar.
   let mundoBot = modoVS ? criarMundo(mundo.seed, { corrida: true, puloDuplo: true, paredeExigeMoedas: true }) : null;
   if (modoVS) mundo = criarMundo(mundo.seed, { corrida: true, puloDuplo: true, paredeExigeMoedas: true });
+
+  // assist do Legend of Beasts: mesmo curso do mundo humano; PiP lateral mostra
+  // a visão da rede (não interfere no seu mundo)
+  if (modoChefe && opcoes.watchdog) {
+    try {
+      genomaWatch = deJson(opcoes.watchdog);
+      executorWatch = criarExecutor(genomaWatch);
+      mundoWatch = criarMundo(mundo.seed, { chefe: true, maxTicks: Infinity, puloDuplo: true, paredeExigeMoedas: true });
+      if (opcoes.pipCanvas) {
+        renderWatchPip = criarRender(opcoes.pipCanvas, 1);
+        await renderWatchPip.carregar();
+      }
+    } catch (e) {
+      console.warn(`Legend of Beasts não carregou — seguindo sem watchdog: ${e.message}`);
+      genomaWatch = null;
+      executorWatch = null;
+      mundoWatch = null;
+    }
+  }
 
   /** estado: F1 = 'iniciando' | 'jogando' | 'morreu'
    *          VS  = 'vsPreparando' | 'vsCorrendo' | 'vsFim' */
@@ -142,6 +170,7 @@ export async function criarJogoHumano(canvas, opcoes = {}) {
 
   canvas.addEventListener('pointerdown', (e) => {
     canvas.focus();
+    iniciarAudio(); // primeiro toque libera o áudio (autoplay)
     if (!gestoToque || e.pointerType !== 'touch' || dedoPointerId !== null) return;
     dedoPointerId = e.pointerId;
     try {
@@ -289,6 +318,7 @@ export async function criarJogoHumano(canvas, opcoes = {}) {
 
   function tentarBoost() {
     if (!podeBoost()) return;
+    tocar('boost');
     ultimoBoostTick = mundo.tick;
     mundo.moedasPegadas -= CORRIDA.boostMoedas; // as moedas são a energia do boost
     mundo.impulsos.push({ px: CORRIDA.boostPx, ticks: CORRIDA.boostTicks });
@@ -309,6 +339,7 @@ export async function criarJogoHumano(canvas, opcoes = {}) {
     const codigo = codigoDaTecla(e);
     if (codigo === 'Space' || codigo === 'ArrowUp') {
       e.preventDefault();
+      iniciarAudio(); // primeiro gesto do teclado libera o áudio (autoplay)
 
       if (modoVS) {
         // Revanche: antes de marcar o input, para não pular no primeiro tick
@@ -374,6 +405,10 @@ export async function criarJogoHumano(canvas, opcoes = {}) {
     acumulador = 0; // sem isso, esperar no GAME OVER acumula ticks e a
     // reiniciada dava uma "rajada" que matava o dino na hora
     reiniciarCredito(); // novo episódio: o próximo fim credita de novo
+    // watchdog: mesmo curso do novo mundo humano
+    if (mundoWatch) {
+      mundoWatch = criarMundo(mundo.seed, { chefe: true, maxTicks: Infinity, puloDuplo: true, paredeExigeMoedas: true });
+    }
   }
 
   /** Revanche do VS: mesmo curso se ?seed= estiver fixo, senão curso novo. */
@@ -471,9 +506,20 @@ export async function criarJogoHumano(canvas, opcoes = {}) {
     const acao = escolherAcao(executorBot(bufBot));
     const noChaoAntes = mundoBot.dino.noChao;
     passo(mundoBot, acao);
+    // o mundo do bot também acumula eventos: drena para não crescer sem limite
+    drenarEventos(mundoBot);
     if (!noChaoAntes && mundoBot.dino.noChao) {
       criarParticulas(mundo.dino.x + MUNDO.dinoLargura / 2, MUNDO.chaoY, 3);
     }
+  }
+
+  /** Um tick do watchdog (Legend of Beasts): mesmo tick do humano, mundo próprio. */
+  function passoWatch() {
+    if (!mundoWatch || mundoWatch.acabou) return;
+    lerSensores(mundoWatch, bufWatch);
+    const acao = escolherAcao(executorWatch(bufWatch));
+    passo(mundoWatch, acao);
+    drenarEventos(mundoWatch); // não deixa a lista de eventos crescer
   }
 
   /**
@@ -488,9 +534,16 @@ export async function criarJogoHumano(canvas, opcoes = {}) {
 
     const dH = mundo.distancia;
     const dB = mundoBot.distancia;
-    if (Math.abs(dH - dB) < 1) finalizarVS(t('empate'), 2); // empate: bônus do 2º
-    else if (dH > dB) finalizarVS(t('voceVenceu'), 1);
-    else finalizarVS(t('botVenceu'), 2);
+    if (Math.abs(dH - dB) < 1) {
+      tocar('vitoria');
+      finalizarVS(t('empate'), 2); // empate: bônus do 2º
+    } else if (dH > dB) {
+      tocar('vitoria');
+      finalizarVS(t('voceVenceu'), 1);
+    } else {
+      tocar('game-over');
+      finalizarVS(t('botVenceu'), 2);
+    }
   }
 
   /**
@@ -531,7 +584,11 @@ export async function criarJogoHumano(canvas, opcoes = {}) {
    */
   function tickJogando(acao) {
     const noChaoAntes = mundo.dino.noChao;
+    const pulosAntes = mundo.dino.pulos;
     passo(mundo, acao);
+    // SFX: pulo/2º pulo pelo contador de pulos; eventos do passo (moeda, itens...)
+    if (mundo.dino.pulos > pulosAntes) tocar(mundo.dino.pulos >= 2 ? 'pulo-duplo' : 'pulo');
+    for (const nome of drenarEventos(mundo)) tocar(nome);
 
     // contagem de ticks no ar para animação
     if (!mundo.dino.noChao) ticksNoAr++;
@@ -539,11 +596,13 @@ export async function criarJogoHumano(canvas, opcoes = {}) {
 
     // partícula ao pousar (saiu do ar e voltou ao chão)
     if (!noChaoAntes && mundo.dino.noChao) {
+      tocar('pouso');
       criarParticulas(mundo.dino.x + MUNDO.dinoLargura / 2, MUNDO.chaoY, 4);
     }
 
     if (mundo.acabou && mundo.venceu) {
       // modo chefe: vida do sapo zerou
+      tocar('vitoria');
       estado = 'venceu';
       registrarRecordHumano();
       finalizarEpisodio({ tipo: 'solo', moedas: mundo.moedasPegadas, segundos: mundo.tick / 60, venceu: true });
@@ -557,6 +616,8 @@ export async function criarJogoHumano(canvas, opcoes = {}) {
       return true;
     }
     if (!mundo.vivo) {
+      // devorado já tocou o growl da língua; o jingle triste vem depois
+      if (!mundo.chefao?.devorado) tocar('game-over');
       estado = 'morreu';
       registrarRecordHumano();
       finalizarEpisodio({ tipo: 'solo', moedas: mundo.moedasPegadas, segundos: mundo.tick / 60, venceu: false });
@@ -570,8 +631,12 @@ export async function criarJogoHumano(canvas, opcoes = {}) {
     // humano (passo() é no-op quando já chegou na meta)
     if (!mundo.acabou) {
       const noChaoAntes = mundo.dino.noChao;
+      const pulosAntes = mundo.dino.pulos;
       passo(mundo, acao);
+      if (mundo.dino.pulos > pulosAntes) tocar(mundo.dino.pulos >= 2 ? 'pulo-duplo' : 'pulo');
+      for (const nome of drenarEventos(mundo)) tocar(nome);
       if (!noChaoAntes && mundo.dino.noChao) {
+        tocar('pouso');
         criarParticulas(mundo.dino.x + MUNDO.dinoLargura / 2, MUNDO.chaoY, 4);
       }
     }
@@ -582,8 +647,10 @@ export async function criarJogoHumano(canvas, opcoes = {}) {
 
   /** Avança exatamente 1 tick do modo atual (debug: pausa + step). */
   function avancarUmTick() {
-    if (estado === 'jogando') tickJogando(acaoAtual());
-    else if (estado === 'vsCorrendo') tickVS(acaoAtual());
+    if (estado === 'jogando') {
+      tickJogando(acaoAtual());
+      passoWatch();
+    } else if (estado === 'vsCorrendo') tickVS(acaoAtual());
   }
 
   function loop(tempo) {
@@ -601,6 +668,7 @@ export async function criarJogoHumano(canvas, opcoes = {}) {
       while (acumulador >= DT) {
         acumulador -= DT;
         if (!tickJogando(acao)) break;
+        passoWatch();
       }
     } else if (estado === 'vsCorrendo') {
       const acao = acaoAtual();
@@ -662,6 +730,7 @@ export async function criarJogoHumano(canvas, opcoes = {}) {
         estado,
         mensagem: modoChefe && estado === 'venceu' ? t('chefeDerrotado') : undefined,
       }, frame, particulas, nuvens);
+      if (renderWatchPip && mundoWatch) renderWatchPip.desenharPipExterno(mundoWatch);
       atualizarPainel(pontosAtual);
     }
 
@@ -754,6 +823,7 @@ export async function criarJogoHumano(canvas, opcoes = {}) {
       return true;
     },
     temBot: () => executorBot !== null,
+    temWatch: () => executorWatch !== null,
     /** Botão BOOST dedicado (mobile): usa o boost sem passar pelo ↓↓↓/gesto. */
     usarBoost() {
       tentarBoost();

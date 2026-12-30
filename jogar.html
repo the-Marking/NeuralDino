@@ -265,10 +265,17 @@
         .abas {
           flex-wrap: nowrap;
           overflow-x: auto;
+          /* justify-content: center do desktop é a armadilha: quando a fileira
+             transborda, o centro joga o excesso PARA OS DOIS LADOS e a parte
+             esquerda fica fora de alcance do scroll (o dono não conseguia
+             arrastar até "Jogar"). Alinhado à esquerda, todo o excesso fica
+             à direita e o arraste alcança as duas pontas. */
+          justify-content: flex-start;
           width: 100%;
           padding-bottom: 4px;
           scrollbar-width: none;
           -webkit-overflow-scrolling: touch;
+          overscroll-behavior-x: contain;
         }
         .abas::-webkit-scrollbar { display: none; }
         .abas a, .abas button {
@@ -390,6 +397,8 @@
       body[data-controles='gestual'] .toque-botoes { display: none !important; }
       .linha-controles { display: none; justify-content: flex-end; margin-top: 8px; }
       @media (pointer: coarse) { .linha-controles { display: flex; } }
+      .linha-som { display: flex; justify-content: flex-end; margin-top: 8px; }
+      .botao-som { min-height: 40px; padding: 8px 12px; font-size: 16px; }
       .alternar-controles { min-height: 40px; padding: 8px 12px; font-size: 12px; }
 
       .cartao {
@@ -403,7 +412,10 @@
       }
       .cartao b { color: var(--tinta); }
       .cartao a { color: var(--ouro); }
-      .so-solo, .so-vs, .so-chefe { display: none; }
+      .so-solo, .so-vs, .so-chefe, .so-watch { display: none; }
+      body[data-watch='1'] #pip { display: block; }
+      body[data-watch='1'] .so-watch { display: block; }
+      body[data-watch='1'] .painel-mini > .so-solo { display: none; }
       body[data-modo='solo'] .so-solo { display: block; }
       body[data-modo='vs'] .so-vs { display: block; }
       /* chefão: layout de solo (cronômetro), mas o cartão de instruções é o dele */
@@ -554,6 +566,7 @@
                   <option value="padrao" selected data-i18n="botPadrao">Legend of Speed (default)</option>
                 </select>
               </label>
+              <h2 class="so-watch" data-i18n="watchAoVivo">Legend of Beasts — live</h2>
               <canvas id="pip" class="so-vs" width="660" height="320" aria-label="Bot's view" data-i18n-aria="visaoBot"></canvas>
               <div class="so-solo">
                 <div class="cronometro" id="stat-tempo">00:00</div>
@@ -606,6 +619,10 @@
           <button type="button" id="alternar-controles" class="alternar-controles">⟳ <span id="alternar-controles-texto">Use buttons</span></button>
         </div>
 
+        <div class="linha-som">
+          <button type="button" id="botao-som" class="botao-som" aria-pressed="true" title="Sound on/off">🔊</button>
+        </div>
+
         <div class="cartao so-solo" style="margin-top:14px" data-i18n-html="cartaoSoloHtml">
           <b>How to play:</b> press space to start. Cacti call for a jump, birds call for a
           duck — and the holes? Jump over them. Some holes hide a cave full of coins. The
@@ -614,7 +631,7 @@
         </div>
         <div class="cartao so-vs" style="margin-top:14px" data-i18n-html="cartaoVsHtml">
           <b>How to play:</b> you (gray) and the golden bot (Legend of Speed) race the same
-          course up to 100,000 px. Coins and caves speed you up; hitting an obstacle only
+          course up to 65,000 px. Coins and caves speed you up; hitting an obstacle only
           slows you down — nobody dies. The blue shield absorbs one hit; the red magnet
           attracts coins, but a hit while holding it costs half your coins.
           Pressing <kbd>Space</kbd> starts the race and calls a rematch.
@@ -700,7 +717,7 @@
             <button type="button" data-vel="100">100×</button>
           </span>
           <button id="turbo" type="button" title="Skips drawing and runs as many ticks per frame as possible" data-i18n-title="turboTitulo">Turbo</button>
-          <button id="modo" type="button" class="ativo" title="Switches between classic training (survive), race (100k px) and boss (chasing frog)" data-i18n-title="modoTitulo" data-i18n="modoClassicoRotulo">Mode: classic</button>
+          <button id="modo" type="button" class="ativo" title="Switches between classic training (survive), race (65k px) and boss (chasing frog)" data-i18n-title="modoTitulo" data-i18n="modoClassicoRotulo">Mode: classic</button>
           <button id="proxima" type="button" data-i18n="fecharGeracao">Close generation now</button>
           <button id="campeao" type="button" disabled data-i18n="assistirCampeao">Watch the champion</button>
           <button id="reiniciar" type="button" data-i18n="novoTreino">New training</button>

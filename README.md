@@ -97,7 +97,7 @@ index.html?vs&genoma=x.json   # bot from another genome file (default: genomas/l
 index.html?aba=treino      # visual training; 1×…100× and Turbo buttons
 ```
 
-In VS mode both racers run **up to 100,000 px** on the same course: coins and
+In VS mode both racers run **up to 65,000 px** on the same course: coins and
 caves accelerate you, hitting an obstacle only slows you down (nobody dies).
 The blue shield absorbs one hit; the red magnet attracts coins for 8 s and,
 if you hit something while holding it, you lose the magnet and half your

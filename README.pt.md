@@ -93,7 +93,7 @@ index.html?vs&genoma=x.json   # bot de outro genoma (senão: genomas/legend-of-s
 index.html?aba=treino      # treino visual; botões 1×…100× e Turbo
 ```
 
-No modo VS os dois correm **até 100.000 px** no mesmo curso: moedas e cavernas aceleram, bater num obstáculo só desacelera (nada de morte). O escudo azul absorve uma batida; o ímã vermelho atrai moedas por 8 s e, se você bater com ele, perde o ímã e metade das moedas. Quem cruzar primeiro vence. O dino dourado é a rede; o cinza é você.
+No modo VS os dois correm **até 65.000 px** no mesmo curso: moedas e cavernas aceleram, bater num obstáculo só desacelera (nada de morte). O escudo azul absorve uma batida; o ímã vermelho atrai moedas por 8 s e, se você bater com ele, perde o ímã e metade das moedas. Quem cruzar primeiro vence. O dino dourado é a rede; o cinza é você.
 
 ## Estrutura do código
 

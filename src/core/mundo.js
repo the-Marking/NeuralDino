@@ -18,6 +18,26 @@ const FAIXA_VELOCIDADE = JOGO.velocidadeMaxima - JOGO.velocidadeInicial;
 /** Ações possíveis (índices = saídas da rede). */
 export const ACAO = { NADA: 0, PULAR: 1, AGACHAR: 2 };
 
+/**
+ * Registra um evento sonoro do tick atual. Só o jogo humano drena a lista
+ * (src/audio.js toca); treino/avaliação ignoram — não afeta fitness nem
+ * determinismo (é um log de saída, nunca lido pela simulação).
+ */
+function emitir(mundo, nome) {
+  mundo.eventos.push(nome);
+}
+
+/**
+ * Drena os eventos sonoros acumulados desde a última chamada (o jogo humano
+ * toca; headless nunca chama). Zera a lista para não crescer sem limite.
+ */
+export function drenarEventos(mundo) {
+  const eventos = mundo.eventos;
+  if (eventos.length === 0) return eventos;
+  mundo.eventos = [];
+  return eventos;
+}
+
 /** Tipos de obstáculo. MOEDA, ESCUDO, IMA e OBJETO são itens (não matam). */
 export const TIPO = {
   CACTO: 'cacto',
@@ -124,10 +144,11 @@ export function criarMundo(seed, opcoes = {}) {
     projeteis: [], // voo visual dos objetos arremessados (dano aplica na coleta)
     escudo: null, // { desdeTick } enquanto o dino carrega o escudo (absorve 1 batida)
     escudoPopTick: -1, // tick em que o escudo quebrou (animação de pop no render)
+    eventos: [], // eventos sonoros do passo (o jogo drena p/ SFX; headless ignora)
     ima: null, // { desdeTick } enquanto o ímã está ativo (dura IMA.duracaoSegundos)
     config: {
       velocidadeMaxima: opcoes.velocidadeMaxima ?? JOGO.velocidadeMaxima,
-      // a corrida é longa (100k px): teto próprio de episódio
+      // a corrida é longa (65k px): teto próprio de episódio
       maxTicks:
         opcoes.maxTicks ?? ((opcoes.chefe ?? false) ? CHEFE.maxTicks : (opcoes.corrida ?? false) ? CORRIDA.maxTicks : JOGO.maxTicks),
       tipos: opcoes.tipos ?? [TIPO.CACTO],
@@ -654,6 +675,7 @@ export function passo(mundo, acao) {
       if (!obs.pegada && sobrepoeDino(dinoEsq, dinoDir, dinoCima, dinoBaixo, obs, margem)) {
         obs.pegada = true;
         mundo.moedasPegadas++;
+        emitir(mundo, 'moeda');
         // corrida: moeda acelera o dino por um tempo
         if (mundo.config.corrida) mundo.impulsos.push({ px: CORRIDA.moedaPx, ticks: CORRIDA.moedaTicks });
       }
@@ -664,7 +686,10 @@ export function passo(mundo, acao) {
       // (o segundo é só descartado; o spawn já evita duplicar).
       if (!obs.pegada && sobrepoeDino(dinoEsq, dinoDir, dinoCima, dinoBaixo, obs, margem)) {
         obs.pegada = true;
-        if (!mundo.escudo) mundo.escudo = { desdeTick: mundo.tick };
+        if (!mundo.escudo) {
+          mundo.escudo = { desdeTick: mundo.tick };
+          emitir(mundo, 'escudo');
+        }
         mundo.escudoPopTick = -1;
       }
       continue;
@@ -674,6 +699,7 @@ export function passo(mundo, acao) {
       if (!obs.pegada && sobrepoeDino(dinoEsq, dinoDir, dinoCima, dinoBaixo, obs, margem)) {
         obs.pegada = true;
         mundo.ima = { desdeTick: mundo.tick };
+        emitir(mundo, 'ima');
       }
       continue;
     }
@@ -708,6 +734,7 @@ export function passo(mundo, acao) {
       // do MESMO obstáculo enquanto ele ainda sobrepõe o dino.
       if (mundo.escudo) {
         consumirEscudo(mundo, obs);
+        emitir(mundo, 'escudo-pop');
         continue;
       }
       // Ímã é um "escudo com custo": a batida não mata, mas leva o ímã e
@@ -722,12 +749,14 @@ export function passo(mundo, acao) {
         if (!obs.atingido) {
           obs.atingido = true;
           registrarBatida(mundo);
+          emitir(mundo, 'batida');
         }
       } else if (mundo.config.corrida) {
         // corrida: bater não mata, só desacelera (uma vez por obstáculo)
         if (!obs.atingido) {
           obs.atingido = true;
           mundo.impulsos.push({ px: CORRIDA.obstaculoPx, ticks: CORRIDA.obstaculoTicks });
+          emitir(mundo, 'batida');
         }
       } else {
         mundo.vivo = false;
@@ -852,6 +881,8 @@ function lancarObjeto(mundo, obs) {
     CHEFE.distanciaMaxPx,
     chefao.distanciaPx + CHEFE.recuoBasePx + dano * CHEFE.recuoPorDanoPx,
   );
+  emitir(mundo, 'arremesso');
+  emitir(mundo, 'dano-chefe');
   mundo.projeteis.push({
     variante: obs.variante,
     desdeTick: mundo.tick,
@@ -883,6 +914,7 @@ function registrarBatida(mundo) {
 /** O chefão alcança e devora o dino: fim do episódio (derrota). */
 function devorarChefe(mundo) {
   if (mundo.acabou) return;
+  emitir(mundo, 'devorar');
   mundo.chefao.devorado = true;
   mundo.chefao.fimTick = mundo.tick;
   mundo.chefao.distanciaPx = 0;

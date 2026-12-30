@@ -10,7 +10,7 @@
 //   genomas/historico.csv   -> uma linha por geração (para gráficos na F3)
 
 import { mkdirSync, writeFileSync, existsSync, readFileSync, renameSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { REDE, GENETICA, JOGO, CORRIDA, CHEFE } from './config.js';
@@ -42,7 +42,8 @@ const seedBase = Number(opcoes.seed ?? 1);
 const corrida = opcoes.corrida !== undefined; // --corrida: regras da corrida (modo VS)
 const chefe = opcoes.chefe !== undefined; // --chefe: modo chefe perseguidor
 const maxTicks = Number(opcoes.maxTicks ?? (chefe ? CHEFE.maxTicks : corrida ? CORRIDA.maxTicks : JOGO.maxTicks));
-const pastaSaida = join(RAIZ, opcoes.saida ?? 'genomas');
+// resolve (e não join): --saida aceita caminho absoluto (treino em pasta temp)
+const pastaSaida = resolve(RAIZ, opcoes.saida ?? 'genomas');
 
 // --- baseline (referência de "jogo ganhável") -------------------------------
 const referencia = jogarRoteirizado(seedBase, { maxTicks, corrida, chefe });

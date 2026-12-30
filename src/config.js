@@ -261,9 +261,9 @@ export const CAVERNA = {
 // batidas desaceleram; quem chega primeiro em `metaPx` vence.
 // ---------------------------------------------------------------------------
 export const CORRIDA = {
-  metaPx: 100000, // distância para vencer a corrida
+  metaPx: 65000, // distância para vencer a corrida
   vencedoresParaFechar: 1, // a geração acaba no primeiro que chega (o vencedor semeia a próxima)
-  maxTicks: 18000, // teto do episódio na corrida (100k px leva ~3 min)
+  maxTicks: 12000, // teto do episódio na corrida (65k px leva ~2 min)
   moedaPx: 40, // bônus de velocidade por moeda coletada
   moedaTicks: 60, // duração do bônus da moeda (1 s)
   obstaculoPx: -80, // penalidade ao bater num obstáculo

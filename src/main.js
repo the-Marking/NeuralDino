@@ -14,6 +14,7 @@
 // e o treino não fica rodando escondido enquanto você joga.
 
 import { aplicarTextosEstaticos, instalarBotaoIdioma, t } from './idioma.js';
+import { instalarBotaoSom } from './audio.js';
 import {
   carregarPerfil,
   salvarPerfil,
@@ -37,6 +38,7 @@ const querChefe = params.has('chefe');
 // idioma do site (PT/EN): aplica os textos estáticos e liga o botão de troca
 aplicarTextosEstaticos();
 instalarBotaoIdioma();
+instalarBotaoSom();
 
 // ?debug liga o handle mutante (moedas ∞, invulnerável…): sessão de teste não
 // gera moedas de verdade (regra da F6a — "debug e treino não geram moedas").
@@ -172,6 +174,16 @@ async function iniciarJogo() {
   const { criarJogoHumano } = await import('./jogo.js');
   const canvas = document.getElementById('tela-jogo');
 
+  let watchdog = null;
+  if (querChefe && !querVS) {
+    try {
+      const r = await fetch('genomas/legend-of-beasts.json');
+      if (r.ok) watchdog = await r.json();
+    } catch {
+      // sem o Legend of Beasts o modo chefe segue humano, sem assist
+    }
+  }
+
   let vs = null;
   if (querVS) {
     try {
@@ -209,6 +221,7 @@ async function iniciarJogo() {
     seed,
     vs,
     chefe: querChefe && !querVS,
+    watchdog,
     pipCanvas: document.getElementById('pip'),
     gestoToque,
     // F6a: crédito de moedas no fim do episódio (sessões de debug não credita)
@@ -217,6 +230,8 @@ async function iniciarJogo() {
   ligarBotoesDeToque(handleJogo);
   montarSeletorBots(handleJogo);
   atualizarCarteira();
+  // assist do Legend of Beasts no chefe: mostra o PiP lateral quando carregou
+  if (handleJogo?.temWatch?.()) document.body.dataset.watch = '1';
 
   // O modo marcado no <body> é chute pela URL; quem decide de verdade é o
   // jogo (genoma inválido/ausente cai para solo). Se caiu, corrige a casca

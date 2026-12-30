@@ -59,7 +59,14 @@ ARQUIVOS_FIXOS = [
     "assets/sprites 1_0/crates/LICENSE.txt",
     "assets/sprites 1_0/trash_sprite.png",
     "assets/sprites 1_0/log.png",
+    # SFX sintetizados (tools/gerar_sfx.py) — o player busca assets/sfx/<nome>.wav
+    *[f"assets/sfx/{n}.wav" for n in (
+        "pulo", "pulo-duplo", "pouso", "moeda", "boost", "batida", "game-over",
+        "vitoria", "escudo", "escudo-pop", "ima", "arremesso", "dano-chefe",
+        "devorar", "clique",
+    )],
     "genomas/legend-of-speed.json",
+    "genomas/legend-of-beasts.json",
 ]
 
 # <script type="module" src="..."> dos HTMLs publicados (ponto de partida do grafo)
