@@ -9,7 +9,7 @@
 //
 // Nada aqui desenha. Render é outro módulo (F3). Isso é o que torna o treino rápido.
 
-import { MUNDO, JOGO, SENSORES, PONTUACAO, CICLO, CAVERNA, CORRIDA, PAREDE, ESCUDO, IMA, MOEDA, CHEFE } from '../config.js';
+import { MUNDO, JOGO, SENSORES, PONTUACAO, CICLO, CAVERNA, CORRIDA, PAREDE, ESCUDO, IMA, ITENS, MOEDA, CHEFE } from '../config.js';
 import { criarSorteio, entre, inteiro } from './sorteio.js';
 
 const DT = 1 / JOGO.ticksPorSegundo;
@@ -102,6 +102,8 @@ export function criarMundo(seed, opcoes = {}) {
     rngMoeda: criarSorteio(seed + 101),
     // stream próprio dos objetos do modo chefe (mesma ideia das moedas)
     rngObjeto: criarSorteio(seed + 202),
+    // stream próprio de escudo/ímã: independem dos obstáculos (como as moedas)
+    rngItem: criarSorteio(seed + 303),
     tick: 0,
     velocidade: JOGO.velocidadeInicial,
     velocidadeBase: JOGO.velocidadeInicial, // sem os impulsos da corrida
@@ -116,6 +118,7 @@ export function criarMundo(seed, opcoes = {}) {
     dino: { x: MUNDO.dinoX, y: MUNDO.chaoY, vy: 0, noChao: true, agachado: false, caindo: false, pulos: 0, acaoAnterior: 0 },
     faltaSpawn: MUNDO.largura * 0.5,
     faltaSpawnMoeda: MUNDO.largura * 0.5, // distância até a próxima moeda
+    faltaSpawnItem: MUNDO.largura * 0.5, // distância até o 1º sorteio de escudo/ímã
     moedasPegadas: 0,
     tickUltimoBuraco: -100000, // controla o intervalo mínimo entre buracos
     tickUltimaParede: -100000, // controla o intervalo mínimo entre paredes
@@ -445,21 +448,55 @@ function sortearObstaculo(mundo) {
     return sortearCacto(mundo.rng);
   }
 
-  // Escudo e ímã: um de cada por vez. Se o dino já carrega o item, a faixa
-  // vira cacto (nada de item duplicado, inclusive nos mundos da corrida).
-  const limiteEscudo = limiteParede + PAREDE.chance;
-  if (r < limiteEscudo + JOGO.escudoChance) {
-    return mundo.escudo ? sortearCacto(mundo.rng) : sortearEscudo();
-  }
-  if (r < limiteEscudo + JOGO.escudoChance + JOGO.imaChance) {
-    return mundo.ima ? sortearCacto(mundo.rng) : sortearIma();
-  }
+  // Escudo e ímã saíram daqui: nascem no stream próprio (passo(), seção 4c),
+  // com realocação para fora de obstáculos — como as moedas.
   return sortearCacto(mundo.rng);
 }
 
 function espacoAteProximoObstaculo(mundo) {
   const segundos = entre(mundo.rng, JOGO.espacoMinSegundos, JOGO.espacoMaxSegundos);
   return Math.max(JOGO.espacoMinimoPx, segundos * mundo.velocidade);
+}
+
+/**
+ * Caixa do item × caixa do obstáculo. Buraco é um vão no chão (altura 0):
+ * para ele só a horizontal importa — item flutuando sobre o vão também sai.
+ */
+function sobrepoeItem(item, obs) {
+  if (!(item.x < obs.x + obs.largura && item.x + item.largura > obs.x)) return false;
+  if (obs.tipo === TIPO.BURACO) return true;
+  const obsCima = obs.y !== undefined ? obs.y : MUNDO.chaoY - obs.altura;
+  const itemCima = item.y !== undefined ? item.y : MUNDO.chaoY - item.altura;
+  return itemCima < obsCima + obs.altura && itemCima + item.altura > obsCima;
+}
+
+/**
+ * Item que nasceria dentro de um obstáculo sólido é empurrado para a DIREITA
+ * dele (+ folga), mais para fora da tela — nunca para a esquerda, para não
+ * encurtar o tempo de reação do dino. Repete enquanto cair em outro obstáculo
+ * (o espaçamento mínimo de 150 px garante a saída; o teto é só segurança).
+ */
+function realocarItem(mundo, item) {
+  for (let tentativa = 0; tentativa < 16; tentativa++) {
+    let empurrou = false;
+    for (const obs of mundo.obstaculos) {
+      if (ehItem(obs.tipo)) continue;
+      if (!sobrepoeItem(item, obs)) continue;
+      item.x = obs.x + obs.largura + ITENS.folgaPx;
+      empurrou = true;
+      break; // reconfere do início: pode ter caído no próximo obstáculo
+    }
+    if (!empurrou) break;
+  }
+}
+
+/** Obstáculo nascido sobre um item que esperava fora da tela: empurra o item. */
+function afastarItensDoObstaculo(mundo, obs) {
+  if (ehItem(obs.tipo)) return;
+  for (const item of mundo.obstaculos) {
+    if (!ehItem(item.tipo) || item.pegada) continue;
+    if (sobrepoeItem(item, obs)) realocarItem(mundo, item);
+  }
 }
 
 /** Distância até a próxima moeda (o ímã encurta: mais moedas no caminho). */
@@ -640,7 +677,12 @@ export function passo(mundo, acao) {
   // 4) spawn dos obstáculos
   mundo.faltaSpawn -= deslocamento;
   if (mundo.faltaSpawn <= 0) {
-    mundo.obstaculos.push(sortearObstaculo(mundo));
+    const novo = sortearObstaculo(mundo);
+    mundo.obstaculos.push(novo);
+    // item (objeto do chefe / debug) nunca nasce dentro de obstáculo; e um
+    // obstáculo novo empurra para fora os itens que esperavam fora da tela
+    if (ehItem(novo.tipo)) realocarItem(mundo, novo);
+    else afastarItensDoObstaculo(mundo, novo);
     mundo.faltaSpawn = espacoAteProximoObstaculo(mundo);
   }
 
@@ -648,13 +690,41 @@ export function passo(mundo, acao) {
   // intervalo encurta (mais moedas no caminho enquanto ele durar).
   mundo.faltaSpawnMoeda -= deslocamento;
   if (mundo.faltaSpawnMoeda <= 0) {
-    mundo.obstaculos.push(sortearMoeda(mundo.rngMoeda));
+    const moeda = sortearMoeda(mundo.rngMoeda);
+    realocarItem(mundo, moeda); // nasceu sobre um obstáculo? vai para fora dele
+    mundo.obstaculos.push(moeda);
     mundo.faltaSpawnMoeda = intervaloMoeda(mundo);
+  }
+
+  // 4c) spawn próprio de escudo/ímã (stream seed + 303): independe do
+  // obstáculo, como as moedas. Um de cada por vez — equipado OU na pista.
+  mundo.faltaSpawnItem -= deslocamento;
+  if (mundo.faltaSpawnItem <= 0) {
+    mundo.faltaSpawnItem =
+      entre(mundo.rngItem, ITENS.intervaloMinSegundos, ITENS.intervaloMaxSegundos) * mundo.velocidade;
+    let escudoNaPista = false;
+    let imaNaPista = false;
+    for (const obs of mundo.obstaculos) {
+      if (obs.pegada) continue;
+      if (obs.tipo === TIPO.ESCUDO) escudoNaPista = true;
+      else if (obs.tipo === TIPO.IMA) imaNaPista = true;
+    }
+    const r = mundo.rngItem();
+    let item = null;
+    if (r < ITENS.chanceEscudo) {
+      if (!mundo.escudo && !escudoNaPista) item = sortearEscudo();
+    } else if (r < ITENS.chanceEscudo + ITENS.chanceIma) {
+      if (!mundo.ima && !imaNaPista) item = sortearIma();
+    }
+    if (item) {
+      realocarItem(mundo, item);
+      mundo.obstaculos.push(item);
+    }
   }
 
   // (objetos do modo chefe nascem no slot do obstáculo — ver sortearObstaculo)
 
-  // 4c) ímã atrai as moedas num raio: elas andam na direção do dino antes da
+  // 4d) ímã atrai as moedas num raio: elas andam na direção do dino antes da
   // colisão (assim a que chega é coletada no mesmo tick).
   if (mundo.ima && !congelado) atrairMoedas(mundo);
 

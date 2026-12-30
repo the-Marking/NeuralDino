@@ -99,12 +99,14 @@ test('escudo tem prioridade sobre o ímã na batida', () => {
 });
 
 test('não aparece outro ímã (nem escudo) enquanto o dino já tem um', () => {
-  // rng fixo cai exatamente na faixa do ímã (e do escudo, logo antes)
+  // stream próprio dos itens (rngItem): escudo [0, 0.07), ímã [0.07, 0.12)
   const comRng = (r, preparar) => {
     const mundo = criarMundo(1);
     mundo.obstaculos = [];
-    mundo.faltaSpawn = 0;
-    mundo.rng = () => r; // sorteio previsível: sempre a mesma faixa
+    mundo.faltaSpawn = 1e9; // sem obstáculo/moeda neste tick
+    mundo.faltaSpawnMoeda = 1e9;
+    mundo.faltaSpawnItem = 0; // o sorteio de item acontece agora
+    mundo.rngItem = () => r; // constante: cai sempre na mesma faixa
     preparar(mundo);
     passo(mundo, ACAO.NADA);
     return mundo.obstaculos[0]?.tipo;
@@ -112,12 +114,11 @@ test('não aparece outro ímã (nem escudo) enquanto o dino já tem um', () => {
   const semItem = (r) => comRng(r, () => {});
   const comItem = (r, chave) => comRng(r, (m) => { m[chave] = { desdeTick: 0 }; });
 
-  // faixas: escudo [0.45, 0.47), ímã [0.47, 0.485) (paredes antes, 5%)
-  assert.equal(semItem(0.46), TIPO.ESCUDO);
-  assert.equal(comItem(0.46, 'escudo'), TIPO.CACTO, 'escudo ativo => sem novo escudo');
+  assert.equal(semItem(0.03), TIPO.ESCUDO);
+  assert.equal(comItem(0.03, 'escudo'), undefined, 'escudo ativo => sem novo escudo');
 
-  assert.equal(semItem(0.48), TIPO.IMA);
-  assert.equal(comItem(0.48, 'ima'), TIPO.CACTO, 'ímã ativo => sem novo ímã');
+  assert.equal(semItem(0.09), TIPO.IMA);
+  assert.equal(comItem(0.09, 'ima'), undefined, 'ímã ativo => sem novo ímã');
 });
 
 test('moedas nascem num stream próprio, independente dos obstáculos', () => {

@@ -400,6 +400,8 @@
       .linha-som { display: flex; justify-content: flex-end; margin-top: 8px; }
       .botao-som { min-height: 40px; padding: 8px 12px; font-size: 16px; }
       .alternar-controles { min-height: 40px; padding: 8px 12px; font-size: 12px; }
+      .botao-professor { border-color: #8a6d1f; color: #f2c94c; }
+      .botao-professor:hover:not(:disabled) { background: #2a2410; }
 
       .cartao {
         background: var(--painel);
@@ -484,6 +486,11 @@
         box-shadow: 4px 4px 0 rgba(0, 0, 0, .55);
       }
       .ajuda:hover .balao, .ajuda:focus .balao, .ajuda:focus-within .balao { display: block; }
+      /* agrupa um botão e o seu "?" sem o clique no ? disparar o botão */
+      .com-ajuda { display: inline-flex; align-items: center; gap: 6px; }
+      /* sub-bloco dentro do painel de setup (Teacher Mode) */
+      .setup-sub { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--borda); }
+      .setup-sub h2 { margin-top: 0; }
       .setup-grid input, .setup-grid select {
         min-height: 38px;
         font: inherit;
@@ -684,6 +691,51 @@
             <button id="treino-estender" type="button" hidden data-i18n="estenderTreino">Extend training (+block)</button>
             <button id="treino-boas-vindas" type="button" hidden data-i18n="boasVindasTreino">Welcome training — 5 free generations</button>
           </div>
+
+          <!-- Teacher Mode ("aprende com você"): vive DENTRO do painel de treino -->
+          <div class="setup-sub" id="professor-painel">
+            <h2 data-i18n="professorTitulo">Teacher Mode — the AI learns from your matches</h2>
+            <p class="setup-resumo" data-i18n-html="professorDescricaoHtml">
+              Play <b>5 classic matches</b>; the network records every sensor and your action, then
+              trains by imitation. Cost: <b>300 coins</b> for the full batch. Classic mode only.
+            </p>
+            <p class="setup-resumo">
+              <span data-i18n="professorCarteira">Wallet</span>: <b id="professor-carteira">0</b> ·
+              <span data-i18n="professorPartidasRotulo">Matches</span>: <b id="professor-partidas">○○○○○ 0/5</b> ·
+              <span data-i18n="professorAmostras">Samples</span>: <b id="professor-amostras">0</b>
+            </p>
+            <p id="professor-status" class="setup-resumo" data-i18n="professorStatusPronto">Ready.</p>
+            <div class="barra" style="margin-top:8px">
+              <span class="com-ajuda">
+                <button id="professor-iniciar" type="button" class="botao-professor" data-i18n="professorIniciar">Start 5 matches — 300 🪙</button>
+                <span class="ajuda" tabindex="0">?<span class="balao" role="tooltip" data-i18n="ajudaProfessor">You play 5 classic matches on this canvas; every tick records the AI's 7 sensors plus your action. The same 7→8→3 network is then trained by imitation (backprop) and becomes a normal bot you can save to a slot or download. 300 coins are charged once for the whole batch.</span></span>
+              </span>
+              <button id="professor-sair" type="button" data-i18n="professorSair">Close</button>
+            </div>
+
+            <div class="toque" id="professor-toque" style="margin-top:10px">
+              <button type="button" id="prof-pular" data-i18n="toquePular">▲ Jump</button>
+              <button type="button" id="prof-agachar" data-i18n="toqueAgachar">▼ Duck</button>
+            </div>
+
+            <div id="professor-salvar-area" hidden style="margin-top:10px">
+              <div class="setup-grid">
+                <label>
+                  <span data-i18n="rotNomeBot">Bot name</span>
+                  <input type="text" id="professor-nome" maxlength="24" value="Professor" />
+                </label>
+                <label>
+                  <span data-i18n="rotSlotDestino">Slot</span>
+                  <select id="professor-slot"></select>
+                </label>
+              </div>
+              <div class="barra" style="margin-top:8px">
+                <button id="professor-salvar" type="button" data-i18n="professorSalvar">Save to slot</button>
+                <button id="professor-baixar" type="button" data-i18n="professorBaixar">Download JSON</button>
+              </div>
+              <p id="professor-aviso" class="setup-resumo" hidden></p>
+            </div>
+          </div>
         </section>
 
         <!-- F6a: salvar o campeão num slot do perfil (grátis) -->
@@ -716,7 +768,10 @@
             <button type="button" data-vel="20">20×</button>
             <button type="button" data-vel="100">100×</button>
           </span>
-          <button id="turbo" type="button" title="Skips drawing and runs as many ticks per frame as possible" data-i18n-title="turboTitulo">Turbo</button>
+          <span class="com-ajuda">
+            <button id="turbo" type="button">Turbo</button>
+            <span class="ajuda" tabindex="0">?<span class="balao" role="tooltip" data-i18n="ajudaTurbo">Skips drawing and runs as many simulation ticks per frame as the browser allows (time budget instead of a step cap). Use it to burn through generations fast; the chart keeps updating.</span></span>
+          </span>
           <button id="modo" type="button" class="ativo" title="Switches between classic training (survive), race (65k px) and boss (chasing frog)" data-i18n-title="modoTitulo" data-i18n="modoClassicoRotulo">Mode: classic</button>
           <button id="proxima" type="button" data-i18n="fecharGeracao">Close generation now</button>
           <button id="campeao" type="button" disabled data-i18n="assistirCampeao">Watch the champion</button>

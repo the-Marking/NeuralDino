@@ -737,6 +737,22 @@ celular e só então marcar os checkboxes da F5. Host/domínio/OG continuam send
 assunto do chat de UI/publicação. Para o F7, o Netlify Functions roda
 JavaScript (Node) — dá para reusar o mesmo core JS no servidor do duelo.
 
+**Realocação de itens + escudo/ímã independentes (30/12/2026):** itens que
+nasceriam dentro de um obstáculo sólido (cacto/pássaro/parede/buraco) agora são
+empurrados para a **direita** dele (+ `ITENS.folgaPx = 24`), mais para fora da
+tela — `realocarItem`/`afastarItensDoObstaculo` em `mundo.js`, nos dois sentidos
+(item sobre obstáculo e obstáculo sobre item que esperava na borda). Isso
+permitiu tirar escudo/ímã do slot do obstáculo: eles nascem de um **stream
+próprio** (`rngItem = seed + 303`, seção `ITENS` no config: sorteio a cada 2–4 s,
+`chanceEscudo 0.07` / `chanceIma 0.05`), como as moedas. Regra "um de cada por
+vez" agora cobre equipado **e** item não coletado na pista. `JOGO.escudoChance`/
+`imaChance` removidos. Buraco conta como sólido pela horizontal (vão no chão).
+A atração do ímã pode levar moedas sobre obstáculos durante o jogo (gameplay,
+não spawn). Spec §5.5 nova; testes: **103/103** (+6 em `testes/spawn-itens.test.js`,
+1 reescrito em `ima.test.js` para o stream novo). Determinismo intacto (mesma
+seed + genoma = mesmo resultado); o curso de obstáculos mudou de consumo de RNG
+(as faixas de item saíram), então os legends podem pedir retreino fino.
+
 **Decisões de contas, economia e treino fechadas com o dono (29/12/2026):**
 planejamento do multijogador fechado (nada implementado ainda; contrato em
 `PLANOS.md` §5.1 / §5.1.1 e roadmap F6a–d / F7a–c):
@@ -816,3 +832,24 @@ do Gerenciador de Credenciais do Windows), o dono testou o jogo no celular
   (`ERR_EMPTY_RESPONSE`) ou continua como ouvinte após `Stop-Process` — matar
   pelo dono da porta (`Get-NetTCPConnection -LocalPort 8000`) e conferir a
   contagem antes de subir de novo.
+
+**Teacher Mode / "aprende com você" (30/12/2026):** implementado na aba de
+treino (`jogar.html?aba=treino`), **só no clássico** por enquanto. Botão
+"🎓 Professor" abre `#professor-painel`; custa **300 moedas**
+(`ECONOMIA.professorCusto`, debitadas 1× no início do lote). O jogador faz
+**5 partidas** clássicas no MESMO canvas do treino (teclado capturado em fase
+de captura + botões de toque `.toque`); cada tick grava `{sensores[7], ação}`
+(`src/professor.js`). Um overlay no canvas (canto direito) mostra os 7 sensores
+com barras/valores, ação atual, contagem de amostras e banners de partida/
+treino/conclusão. No fim, `src/core/clonagem.js` treina a MESMA rede 7→8→3 por
+**backprop/Adam em lote completo** (CE ponderada por frequência de classe;
+`PROFESSOR` no config; seed fixa → determinístico) e devolve genoma v2 válido.
+O resultado mostra acurácia + balanceada e permite **salvar no slot do perfil**
+(`salvarBotEmSlot`, modo `classico`, `meta.origem='teacher-mode'`) e **baixar
+teacher-mode.json**. O controller tem loop rAF próprio; `treino-ui` trava o GA
+no `frame()` enquanto `professor.ativo()` e ignora o atalho de Espaço.
+Verificado no navegador (5 partidas auto-jogadas, 6792 amostras, 75%/56%,
+salvou no slot 1, sem erros de console) e **107/107 testes** (+4 em
+`testes/clonagem.test.js`). Decisões do dono: clonagem direta (não GA guiada),
+slot + download, sem modo "assistir" — só número de precisão. Pendente:
+auditoria visual/humana do dono e, se aprovar, estender a outros modos.

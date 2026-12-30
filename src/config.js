@@ -219,8 +219,6 @@ export const JOGO = {
   passaroLargura: 44,
   passaroAltura: 22,
   passaroChance: 0.25, // 25% dos obstáculos são pássaros
-  escudoChance: 0.02, // 2% dos spawns geram escudo (absorve uma batida)
-  imaChance: 0.015, // 1,5% dos spawns geram ímã (atrai moedas por 8 s)
   buracoChance: 0.15, // 15% dos spawns geram buraco no chão (entrada da caverna)
   buracoIntervaloMinimoSegundos: 10, // distância mínima entre entradas de buracos
   chanceArmadilha: 0.25, // parte dos buracos é armadilha (morre ao cair)
@@ -319,6 +317,19 @@ export const IMA = {
 };
 
 // ---------------------------------------------------------------------------
+// Spawn de itens (escudo/ímã): stream próprio (seed + 303), independente dos
+// obstáculos — como as moedas. A realocação (mundo.js) empurra o item para
+// fora de qualquer obstáculo sólido, então os streams não se coordenam.
+// ---------------------------------------------------------------------------
+export const ITENS = {
+  intervaloMinSegundos: 2, // um sorteio a cada 2–4 s
+  intervaloMaxSegundos: 4,
+  chanceEscudo: 0.07, // por sorteio (~1 escudo a cada 45 s, frequência da época do slot)
+  chanceIma: 0.05, // por sorteio (~1 ímã a cada 60 s)
+  folgaPx: 24, // folga ao empurrar o item para a direita do obstáculo
+};
+
+// ---------------------------------------------------------------------------
 // Modo chefe perseguidor: o sapo corre atrás do dino (sem matar de uma vez,
 // estilo corrida). Objetos na pista são auto-arremessados nele ao encostar.
 // ---------------------------------------------------------------------------
@@ -401,6 +412,9 @@ export const ECONOMIA = {
   slotsMaximos: 15, // teto de slots por perfil (F6b vende os extras)
   // preço do 6º ao 15º slot, em ordem (crescente: 100 → 1000, total 5.500)
   precosSlotExtra: [100, 200, 300, 400, 500, 600, 700, 800, 900, 1000],
+
+  // Teacher Mode (clonagem comportamental): 300 moedas pelo lote de 5 partidas
+  professorCusto: 300,
 };
 
 // ---------------------------------------------------------------------------
@@ -421,6 +435,22 @@ export const SENSORES = {
 export const REDE = {
   camadas: [SENSORES.quantidade, 8, 3], // 7 sensores -> 8 ocultos -> 3 ações
   ativacao: 'tanh', // camadas ocultas; saída é linear (argmax)
+};
+
+// ---------------------------------------------------------------------------
+// Teacher Mode ("aprende com você"): clonagem comportamental supervisionada.
+// O humano joga PROFESSOR.partidas corridas clássicas; cada tick gera um par
+// (sensores → ação). A MESMA rede 7→8→3 é treinada por backprop (Adam) para
+// imitar as ações — sem GA. Tudo determinístico (seed fixa do peso inicial).
+// ---------------------------------------------------------------------------
+export const PROFESSOR = {
+  partidas: 5,
+  epocas: 220, // passadas completas pelo conjunto de dados (lote inteiro)
+  taxaAprendizado: 0.01, // lr do Adam
+  seedPesos: 20261230, // peso inicial reproduzível do professor
+  // classes (ações) raras (pular/agachar): peso inverso à frequência, limitado
+  pesoClasseMin: 0.5,
+  pesoClasseMax: 4,
 };
 
 // ---------------------------------------------------------------------------

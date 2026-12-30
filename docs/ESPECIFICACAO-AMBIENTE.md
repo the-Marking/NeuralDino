@@ -114,10 +114,13 @@ margem de colisão = 2 px (em todos os lados)
 
 ### 5.2 Escudo (power-up)
 
-- É **item**, não obstáculo: `JOGO.escudoChance = 0.02` dos spawns, caixa
-  `32×32` (`ESCUDO.largura`/`altura`), topo em `chaoY - 55` (cruza a hitbox do
-  dino correndo). Como a moeda, ele **não** é visto pelo sensor de "próximo
-  obstáculo" (§6) e não conta como obstáculo ultrapassado.
+- É **item**, não obstáculo: nasce do **stream próprio de itens** (`seed + 303`,
+  `ITENS.chanceEscudo = 0.07` por sorteio a cada 2–4 s), independente dos
+  obstáculos — como as moedas. Caixa `32×32` (`ESCUDO.largura`/`altura`), topo
+  em `chaoY - 55` (cruza a hitbox do dino correndo). Como a moeda, ele **não** é
+  visto pelo sensor de "próximo obstáculo" (§6) e não conta como obstáculo
+  ultrapassado. Se nascesse sobre um obstáculo sólido, a **realocação** o empurra
+  para a direita dele (+ `ITENS.folgaPx`), mais para fora da tela (§5.5).
 - Ao encostar, o dino fica equipado com **uma carga** (`mundo.escudo`). Não
   acumula: pegar outro com o escudo ativo não soma cargas.
 - A próxima batida em obstáculo perigoso (cacto/pássaro/parede) é **absorvida**:
@@ -132,10 +135,11 @@ margem de colisão = 2 px (em todos os lados)
 
 ### 5.3 Ímã (power-up)
 
-- Item: `JOGO.imaChance = 0.015` dos spawns, caixa `16×18`, topo em
-  `chaoY - 50`, desenhado a partir de `magnet_sprite_preview_x10.png` (um
-  preview 10× reduzido no carregamento para 33×37). Como moeda e escudo, não
-  é visto pelo sensor de "próximo obstáculo" e não conta como obstáculo.
+- Item: stream próprio (`ITENS.chanceIma = 0.05` por sorteio a cada 2–4 s),
+  caixa `16×18`, topo em `chaoY - 50`, desenhado a partir de
+  `magnet_sprite_preview_x10.png` (um preview 10× reduzido no carregamento para
+  33×37). Como moeda e escudo, não é visto pelo sensor de "próximo obstáculo" e
+  não conta como obstáculo. Realocação para fora de obstáculos: §5.5.
 - Dura `IMA.duracaoSegundos = 8 s` a partir da coleta.
 - **Atrai moedas**: cada moeda a até `IMA.raio = 220 px` anda
   `IMA.velocidade = 480 px/s` na direção do centro do dino (antes da colisão).
@@ -144,9 +148,9 @@ margem de colisão = 2 px (em todos os lados)
   penalidade da corrida), mas consome o ímã e **metade das moedas**
   (`IMA.custoMoedas = 0.5`, arredondando para baixo) e dá a mesma
   invulnerabilidade curta do escudo. Se houver escudo, ele é consumido antes.
-- **Um de cada por vez**: com o ímã ativo o sorteio não gera outro ímã (e com
-  escudo ativo não gera outro escudo), em cada mundo — inclusive nos mundos da
-  corrida, onde cada dino tem o seu estado.
+- **Um de cada por vez**: com o ímã ativo (ou um ímã não coletado na pista) o
+  sorteio não gera outro ímã; idem para o escudo — em cada mundo, inclusive nos
+  mundos da corrida, onde cada dino tem o seu estado.
 - Visual: na pista, o desenho maior (tamanho de moeda); na mão do dino, o
   mesmo desenho menor (`IMA.mao`), colado no corpo.
 
@@ -182,6 +186,24 @@ margem de colisão = 2 px (em todos os lados)
   mas o jogo humano não tem limite de tempo.
 - Fitness do modo: pontos + obstáculos + moedas + `CHEFE.fitnessDano × dano`
   + `CHEFE.fitnessBatida × batidas` (+ bônus de tempo se venceu).
+
+### 5.5 Realocação de itens fora de obstáculos
+
+- Como moedas, escudo e ímã nascem de **streams próprios** (independentes do
+  sorteio de obstáculos), um item pode nascer sobre um obstáculo já presente.
+  A **realocação** (`realocarItem` em `mundo.js`) empurra o item para a
+  **direita** do obstáculo sólido (+ `ITENS.folgaPx = 24`), mais para fora da
+  tela — nunca para a esquerda, para não encurtar o tempo de reação do dino.
+  Repete enquanto o item cair em outro obstáculo (o espaçamento mínimo de
+  150 px garante a saída).
+- Vale nos dois sentidos: item que nasce sobre obstáculo **e** obstáculo que
+  nasce sobre um item que esperava fora da tela (`afastarItensDoObstaculo`).
+- "Obstáculo sólido" = cacto/pássaro/parede/buraco. Para o **buraco** (vão no
+  chão, altura 0) só a sobreposição horizontal importa: item flutuando sobre o
+  vão também é empurrado para depois dele.
+- A atração do ímã (`atratirMoedas`) pode levar moedas para cima de obstáculos
+  durante o jogo — isso é gameplay, não spawn; a realocação só age no nascimento.
+- Determinístico: nenhuma fonte de aleatoriedade nova além do stream `seed+303`.
 
 ## 6. Sensores (entrada da rede) — ordem imutável
 

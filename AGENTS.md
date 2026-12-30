@@ -2,6 +2,12 @@
 
 Instruções para qualquer agente (humano ou IA) que for mexer neste repositório.
 
+## Estilo de resposta (ordem do dono)
+
+Vai direto na resposta e só depois explica. Sem elogio, sem rodeio e sem ficar
+em cima do muro. Se eu estiver errado, me fale. Não deixe perguntas em aberto,
+fale para que eu decida.
+
 ## Leia antes de codar
 
 1. `PLANOS.md` — o plano geral e as decisões do dono do projeto.
@@ -54,11 +60,14 @@ python servir.py           # servidor sem cache → http://localhost:8000
 | `src/core/treino.js` | Motor compartilhado do treino (CLI + navegador usam o mesmo) |
 | `src/core/genetica.js` | População, torneio, próxima geração |
 | `src/core/baseline.js` | Jogador roteirizado (prova que o jogo é ganhável) |
+| `src/core/clonagem.js` | Teacher Mode: treino supervisionado (backprop/Adam) de sensores→ação |
 | `src/treinar.js` | CLI de treino + salva `genomas/melhor.json` |
 | `src/render.js` | Desenha o mundo/treino no canvas. Não reimplementa física. |
 | `src/jogo.js`   | Loop, input humano, estados F1 e modo VS (F4); `window.__jogo()` |
 | `src/main.js`   | Entrada do navegador: casca única com abas (`?vs`, `?seed=`, `?genoma=`, `?aba=treino`) |
 | `src/painel.js` | Gráfico de aptidão + inspetor de cérebro (F3) |
+| `src/audio.js` | SFX via WebAudio (WAVs sintetizados em `assets/sfx/`); botão 🔊 |
+| `src/professor.js` | Teacher Mode: 5 partidas humanas, overlay de sensores, treino e save |
 | `src/treino-ui.js` | Orquestra a visualização do treino (F3, inclui 10×/100×/turbo) |
 | `treino.html`   | Redireciona para a aba de treino (`index.html?aba=treino`) |
 | `jogar.bat`     | Liga o servidor + abre o jogo (duplo clique; aceita `vs`/`treino`) |

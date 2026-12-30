@@ -1,17 +1,17 @@
 {
   "skills": {
-    "caveman": {
-      "commit": "c5fea1e0b4f1a619f1c92f0ca5faa78d746bff97",
-      "computedHash": "b51af74aacdadbc3c2d6bb79f05db58dc521854b87f7ffabd48faf286a81ed31",
-      "skillPath": "skills/caveman/SKILL.md",
-      "source": "JuliusBrussee/caveman",
+    "accessibility": {
+      "commit": "afa8da942115f2961fdbfa80807ea0b232ff6c00",
+      "computedHash": "c668809f5df57feb87cc06f1bc37fb340d1d92e26bacb6edbeab9258d22e76a5",
+      "skillPath": "skills/accessibility/SKILL.md",
+      "source": "addyosmani/web-quality-skills",
       "sourceType": "github"
     },
-    "find-skills": {
-      "commit": "d6a9216cb6f70efaec9906aa923dd4a3d4b1f5a3",
-      "computedHash": "7bc223e2aafbdbf6e50ea243ba6ef67fe432bb069ab439fea0390795dac0bf7f",
-      "skillPath": "skills/find-skills/SKILL.md",
-      "source": "vercel-labs/skills",
+    "code-review": {
+      "commit": "558baad362af1352fb24c7998d758ba15ed8d581",
+      "computedHash": "1bcd7a01fbe7aac807def8ae9248b2c30ee8ccf0c4b66971de1b2f44eb8fcd9f",
+      "skillPath": "skills/engineering/code-review/SKILL.md",
+      "source": "mattpocock/skills",
       "sourceType": "github"
     },
     "frontend-design": {
@@ -19,13 +19,6 @@
       "computedHash": "83485963700bcf11d5bf78118facb301676b69d918fee2e45a95e7f1a2840f6c",
       "skillPath": "skills/frontend-design/SKILL.md",
       "source": "anthropics/skills",
-      "sourceType": "github"
-    },
-    "glassmorphism": {
-      "commit": "f631a09b4fcc0166f2e2c1a8c81906ef680c57e8",
-      "computedHash": "faa5a8716e4b6f7ce2257502a3d8fede3c07c3419330445cc4425604a1b77da2",
-      "skillPath": "skills/glassmorphism/SKILL.md",
-      "source": "bergside/awesome-design-skills",
       "sourceType": "github"
     },
     "grill-me": {
@@ -37,72 +30,16 @@
     },
     "grilling": {
       "commit": "26fa27ad68141638ee4bc87a99b37dbca79a13da",
-      "computedHash": "d5a97de4772ce8bd340be2870235fe94a0c97ec19cfb33f1d9459d59a9dbbd40",
+      "computedHash": "d5a97de4772ce8bd340be2870235fe94a0c97ec19cfb33f1d9459d5957b77da2",
       "skillPath": "skills/productivity/grilling/SKILL.md",
       "source": "mattpocock/skills",
       "sourceType": "github"
     },
-    "gsap-core": {
-      "commit": "aed9cfd3277740755f6bfc1155c7aa645403b760",
-      "computedHash": "dfc8ba849fa8b81c8cc60964ee2a5fa8db4b2a2611801cf549a5b267b8284fa5",
-      "skillPath": "skills/gsap-core/SKILL.md",
-      "source": "greensock/gsap-skills",
-      "sourceType": "github"
-    },
-    "gsap-frameworks": {
-      "commit": "aed9cfd3277740755f6bfc1155c7aa645403b760",
-      "computedHash": "25f2f1f85c3d7a6431623c50e894af58213cc96d4e6660564be80ca011b883f6",
-      "skillPath": "skills/gsap-frameworks/SKILL.md",
-      "source": "greensock/gsap-skills",
-      "sourceType": "github"
-    },
-    "gsap-performance": {
-      "commit": "aed9cfd3277740755f6bfc1155c7aa645403b760",
-      "computedHash": "4dd4382cad329927a248fbe55c426901f2bf4f5c598db6ef5ec38c19861b829f",
-      "skillPath": "skills/gsap-performance/SKILL.md",
-      "source": "greensock/gsap-skills",
-      "sourceType": "github"
-    },
-    "gsap-plugins": {
-      "commit": "aed9cfd3277740755f6bfc1155c7aa645403b760",
-      "computedHash": "328b52a98e9704c0349ba2cee23a6a92376c06b6b1fd3e60e5c20395b55e25e8",
-      "skillPath": "skills/gsap-plugins/SKILL.md",
-      "source": "greensock/gsap-skills",
-      "sourceType": "github"
-    },
-    "gsap-react": {
-      "commit": "aed9cfd3277740755f6bfc1155c7aa645403b760",
-      "computedHash": "35fd08f2cbfc945f1a8cdd39e232882a19e27781a4043ee1bc71f65432f03389",
-      "skillPath": "skills/gsap-react/SKILL.md",
-      "source": "greensock/gsap-skills",
-      "sourceType": "github"
-    },
-    "gsap-scrolltrigger": {
-      "commit": "aed9cfd3277740755f6bfc1155c7aa645403b760",
-      "computedHash": "c29c5a0fb1506a7f577fe68282eafc6df14b8d2b8ecd24f1f05836f5a0957b67",
-      "skillPath": "skills/gsap-scrolltrigger/SKILL.md",
-      "source": "greensock/gsap-skills",
-      "sourceType": "github"
-    },
-    "gsap-timeline": {
-      "commit": "aed9cfd3277740755f6bfc1155c7aa645403b760",
-      "computedHash": "622140f48b7aa6bcf2f4d4c050b8fa20effa533688a1650854f5ffc1be169a0b",
-      "skillPath": "skills/gsap-timeline/SKILL.md",
-      "source": "greensock/gsap-skills",
-      "sourceType": "github"
-    },
-    "gsap-utils": {
-      "commit": "aed9cfd3277740755f6bfc1155c7aa645403b760",
-      "computedHash": "d05b56284eea0118d481b8c673aff27cae66199282995bfe78315785f561002d",
-      "skillPath": "skills/gsap-utils/SKILL.md",
-      "source": "greensock/gsap-skills",
-      "sourceType": "github"
-    },
-    "minimal": {
-      "commit": "f631a09b4fcc0166f2e2c1a8c81906ef680c57e8",
-      "computedHash": "5a28eb85c981007fb61b0b2be5b5fe329bd435e7262ee3db541e41cc3a63f15a",
-      "skillPath": "skills/minimal/SKILL.md",
-      "source": "bergside/awesome-design-skills",
+    "handoff": {
+      "commit": "558baad362af1352fb24c7998d758ba15ed8d581",
+      "computedHash": "1b0bcb3a4fc86b2fd3ced50146d519ae7a244097b56c9ae5c806e81654fddafb",
+      "skillPath": "skills/productivity/handoff/SKILL.md",
+      "source": "mattpocock/skills",
       "sourceType": "github"
     },
     "ponytail": {
@@ -119,6 +56,13 @@
       "source": "bergside/awesome-design-skills",
       "sourceType": "github"
     },
+    "systematic-debugging": {
+      "commit": "522986dabe61efd8bee711a6ffe30df679cf6195",
+      "computedHash": "14693affd1af7c3c480d49856f25f3315dd19c418d9ec554da4890f533825153",
+      "skillPath": "skills/systematic-debugging/SKILL.md",
+      "source": "obra/superpowers",
+      "sourceType": "github"
+    },
     "ui-ux-pro-max": {
       "commit": "dc798091282c826f85948d65968ac75492e62b9d",
       "computedHash": "587e5d39a5acee5fa6405752bf4defa79c277e6a56b7e3febc64c700b8d606f1",
@@ -131,13 +75,6 @@
       "computedHash": "3f6b03fb1de57e2e2fca0adb30f6c5329e3150cbb90c41d3efe3cc6b422e8d0f",
       "skillPath": "skills/unslop/SKILL.md",
       "source": "heydamir/unslop",
-      "sourceType": "github"
-    },
-    "video-lens": {
-      "commit": "d89286fb2d7db49b307d2ab3b015f4f1054370d4",
-      "computedHash": "36aa58183b1cb0ebfc2d9eebedd2b97a888d4de1a926d5bbec6f67bc7cd4f395",
-      "skillPath": "skills/video-lens/SKILL.md",
-      "source": "kar2phi/video-lens",
       "sourceType": "github"
     }
   },

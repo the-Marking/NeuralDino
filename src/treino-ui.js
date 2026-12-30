@@ -28,6 +28,7 @@ import {
 import { criarRender } from './render.js';
 import { t } from './idioma.js';
 import { criarPainel } from './painel.js';
+import { criarProfessor } from './professor.js';
 
 const DT_MS = 1000 / 60; // passo lógico fixo de 60 Hz (regra do AGENTS.md)
 
@@ -42,6 +43,17 @@ export async function criarTreinoVisual(el) {
   const render = criarRender(tela);
   await render.carregar(); // sprites antes de começar (mesmo caminho do F1)
   const painel = criarPainel(grafico, rede);
+
+  // Teacher Mode: sessão própria que toma o canvas; o GA só volta quando fechar
+  const professor = criarProfessor({
+    canvas: tela,
+    onSessao: (ativa) => {
+      if (ativa) {
+        rodando = false;
+        if (botaoPausar) botaoPausar.textContent = t('pausarRotulo');
+      }
+    },
+  });
 
   let corrida = false; // modo da simulação: clássico (sobreviver), corrida ou chefe
   let chefe = false;
@@ -136,6 +148,7 @@ export async function criarTreinoVisual(el) {
     montarBlocos();
     atualizarSetup();
     setup.hidden = false;
+    professor.refrescar(); // carteira/slots do Teacher sempre frescos no setup
   }
 
   function fecharSetup() {
@@ -211,6 +224,7 @@ export async function criarTreinoVisual(el) {
 
   /** Paga o bloco escolhido e começa (motor novo). */
   function comecarTreino() {
+    if (professor.ativo()) return; // o canvas é do Teacher agora
     const bloco = blocoEscolhido();
     perfil = carregarPerfil();
     // valida a origem ANTES de debitar: genoma de slot corrompido não pode cobrar
@@ -231,7 +245,7 @@ export async function criarTreinoVisual(el) {
 
   /** Paga mais um bloco e CONTINUA o motor atual (mesma população). */
   function estenderTreino() {
-    if (!motor) return;
+    if (!motor || professor.ativo()) return;
     const bloco = blocoEscolhido();
     perfil = carregarPerfil();
     if (!debitarMoedas(perfil, custoBloco(bloco))) return;
@@ -430,6 +444,12 @@ export async function criarTreinoVisual(el) {
   let acumulado = 0;
 
   function frame(agora) {
+    // Teacher Mode ativo: o professor tem o próprio loop e desenha no mesmo
+    // canvas — o GA não pode stepar nem desenhar por cima.
+    if (professor.ativo()) {
+      requestAnimationFrame(frame);
+      return;
+    }
     const delta = Math.min(250, agora - ultimo); // aba em background não enlouquece
     ultimo = agora;
 
@@ -563,7 +583,7 @@ export async function criarTreinoVisual(el) {
   if (botaoContinuar) {
     botaoContinuar.addEventListener('click', () => {
       // retoma o treino atual sem pagar nada (orçamento ainda em aberto)
-      if (motor && orcamento > 0) retomar();
+      if (motor && orcamento > 0 && !professor.ativo()) retomar();
     });
   }
   if (botaoEstender) botaoEstender.addEventListener('click', estenderTreino);
@@ -578,6 +598,7 @@ export async function criarTreinoVisual(el) {
   }
 
   document.addEventListener('keydown', (e) => {
+    if (professor.ativo()) return; // o professor captura o teclado da partida
     if (e.code === 'Space' && e.target === document.body) {
       e.preventDefault();
       botaoPausar.click();
@@ -592,6 +613,8 @@ export async function criarTreinoVisual(el) {
   requestAnimationFrame(frame);
 
   return {
+    /** Controller do Teacher Mode (debug/testes manuais no console). */
+    professor,
     /** Para depuração/tests: o estado atual do treino. */
     estado: () => {
       const alturas = motor
