@@ -5,6 +5,8 @@
 //   jogar.html?vs                 => aba Você × Bot (corrida contra o
 //                                    Legend of Speed, genomas/legend-of-speed.json)
 //   jogar.html?aba=treino         => aba Treino ao vivo (F3)
+//   jogar.html?aba=campanha       => aba Campanha (F6c — ESQUELETO: escada de
+//                                    níveis; o duelo melhor de 3 é do chat do modo)
 //   jogar.html?vs&seed=7          => mesmo curso sempre (reprodutível)
 //   jogar.html?vs&genoma=x.json   => bot vindo de outro arquivo de genoma
 //   jogar.html?seed=7             => F1 com curso fixo
@@ -13,13 +15,19 @@
 // motor dele. Assim o loop do jogo e o do treino nunca disputam o Espaço,
 // e o treino não fica rodando escondido enquanto você joga.
 
-import { aplicarTextosEstaticos, instalarBotaoIdioma, t } from './idioma.js';
+import { aplicarTextosEstaticos, instalarBotaoIdioma, instalarMenuIdioma, t } from './idioma.js';
+import { CAMPANHA } from './config.js';
 import { instalarBotaoSom } from './audio.js';
 import {
   carregarPerfil,
   salvarPerfil,
   recompensaSolo,
   recompensaCorrida,
+  registrarVitoriaCampanha,
+  progressoCampanha,
+  nivelAtualCampanha,
+  nivelVencido,
+  cosmeticoEquipado,
 } from './core/perfil.js';
 
 const params = new URLSearchParams(window.location.search);
@@ -29,28 +37,60 @@ const bruto = params.get('seed');
 const seed = bruto !== null && Number.isFinite(Number(bruto)) ? Number(bruto) : undefined;
 
 // VS liga com ?vs ou com ?genoma (apontar um genoma já implica querer o bot).
-// O VS é a corrida: o bot padrão é o campeão da velocidade.
+// O bot padrão NÃO é mais um Legend embutido: é o 1º bot dos slots do jogador.
+// Os Legends (legend-of-speed/beasts) ficam só para ?debug — não vão no dist.
 const querVS = params.has('vs') || params.has('genoma');
-const urlGenoma = params.get('genoma') || 'genomas/legend-of-speed.json';
+const urlGenoma = params.get('genoma'); // genoma explícito por URL (dev/VS)
 // Modo chefe perseguidor (sapo atrás do dino): ?chefe, humano ou treinando bots
 const querChefe = params.has('chefe');
 
 // idioma do site (PT/EN): aplica os textos estáticos e liga o botão de troca
 aplicarTextosEstaticos();
-instalarBotaoIdioma();
+instalarBotaoIdioma(); // home/legado: botão simples (na jogar.html quem manda é o dropdown)
+instalarMenuIdioma();
 instalarBotaoSom();
 
 // ?debug liga o handle mutante (moedas ∞, invulnerável…): sessão de teste não
 // gera moedas de verdade (regra da F6a — "debug e treino não geram moedas").
 const modoDebug = params.has('debug');
 const modoTreino = params.get('aba') === 'treino';
-const modo = modoTreino ? 'treino' : querVS ? 'vs' : querChefe ? 'chefe' : 'solo';
+const modoCampanha = params.get('aba') === 'campanha';
+const modo = modoTreino ? 'treino' : modoCampanha ? 'campanha' : querVS ? 'vs' : querChefe ? 'chefe' : 'solo';
 document.body.dataset.modo = modo;
 
 // marca a aba atual (acessibilidade: tela leitora anuncia "página atual")
 for (const aba of document.querySelectorAll('[data-aba]')) {
   if (aba.dataset.aba === modo) aba.setAttribute('aria-current', 'page');
   else aba.removeAttribute('aria-current');
+}
+
+// ---------------------------------------------------------------------------
+// Switch Solo × Com bots (cabeçalho novo, 31/12/2026): as abas ficam
+// agrupadas em duas fileiras no HTML (#abas-solo / #abas-bots). O grupo
+// atual é deduzido do modo pela URL; trocar de grupo navega para a primeira
+// aba dele (a casca é multipágina por decisão do projeto — ver topo).
+// ---------------------------------------------------------------------------
+const GRUPOS_MODO = {
+  solo: { modos: ['solo', 'vs', 'chefe'], primeiraUrl: 'jogar.html' },
+  bots: { modos: ['treino', 'campanha'], primeiraUrl: 'jogar.html?aba=treino' },
+};
+const grupoAtual = GRUPOS_MODO.bots.modos.includes(modo) ? 'bots' : 'solo';
+
+function sincronizarSwitchGrupo(grupo) {
+  document.getElementById('abas-solo').hidden = grupo !== 'solo';
+  document.getElementById('abas-bots').hidden = grupo !== 'bots';
+  for (const g of ['solo', 'bots']) {
+    const botao = document.getElementById(`grupo-${g}`);
+    if (botao) botao.setAttribute('aria-pressed', String(g === grupo));
+  }
+}
+sincronizarSwitchGrupo(grupoAtual);
+for (const g of ['solo', 'bots']) {
+  document.getElementById(`grupo-${g}`)?.addEventListener('click', () => {
+    // clicar no grupo já ativo não recarrega a página à toa
+    if (g === grupoAtual) return;
+    window.location.href = GRUPOS_MODO[g].primeiraUrl;
+  });
 }
 
 /**
@@ -122,11 +162,27 @@ async function iniciarTreino() {
 // o PERFIL, não a partida.
 // ---------------------------------------------------------------------------
 function atualizarCarteira(ganhoRecente = 0) {
-  const el = document.getElementById('stat-carteira');
-  if (!el) return;
   const perfil = carregarPerfil();
-  el.textContent =
+  const texto =
     ganhoRecente > 0 ? `${perfil.moedas} (+${ganhoRecente})` : String(perfil.moedas);
+  // painel lateral (dentro do jogo) e chip do cabeçalho novo
+  const el = document.getElementById('stat-carteira');
+  if (el) el.textContent = texto;
+  const elTopo = document.getElementById('topo-carteira');
+  if (elTopo) elTopo.textContent = String(perfil.moedas);
+}
+
+/** Chip de perfil do cabeçalho: avatar equipado ou inicial do nome + cor estável. */
+function inicializarChipPerfil() {
+  const chip = document.getElementById('topo-perfil');
+  if (!chip) return;
+  const perfil = carregarPerfil();
+  const nome = perfil.nome?.trim() || '';
+  const avatar = cosmeticoEquipado(perfil, 'avatar');
+  chip.textContent = avatar ? avatar.valor : (nome[0] ?? '?').toUpperCase();
+  let soma = 0;
+  for (const ch of nome || '?') soma += ch.charCodeAt(0);
+  chip.style.background = `hsl(${soma % 360} 60% 45%)`;
 }
 
 /** Credita a recompensa do episódio no perfil (solo: sobra + 5/10 s; corrida: sobra + posição). */
@@ -143,18 +199,53 @@ function creditarFimEpisodio({ tipo, moedas, segundos, posicao, venceu }) {
   console.log(`Dino IA — fim do episódio: +${ganho} moedas (carteira: ${perfil.moedas}).`);
 }
 
+/**
+ * Genoma do oponente do VS: (1) ?genoma= explícito; (2) o 1º bot dos slots do
+ * jogador; (3) só em ?debug, o Legend of Speed da casa. Sem nenhum, volta null
+ * e o jogo cai no solo (com aviso), porque os Legends não vão no dist.
+ */
+async function resolverGenomaVs() {
+  if (urlGenoma) {
+    try {
+      const r = await fetch(urlGenoma);
+      if (r.ok) return await r.json();
+      console.warn(`?genoma= não carregou (${urlGenoma}): HTTP ${r.status}`);
+    } catch (e) {
+      console.warn(`?genoma= falhou (${urlGenoma}): ${e.message}`);
+    }
+  }
+  const slot = carregarPerfil().slots.find((s) => s?.genoma);
+  if (slot) return slot.genoma;
+  if (modoDebug) {
+    try {
+      const r = await fetch('genomas/legend-of-speed.json');
+      if (r.ok) return await r.json();
+    } catch {
+      // debug sem legend: segue sem bot
+    }
+  }
+  console.info('VS sem bot: salve um bot num slot (aba Treino) ou use ?genoma=. Indo para o modo solo.');
+  return null;
+}
+
 /** Popula o seletor de bot do VS com os bots salvos nos slots do perfil. */
 function montarSeletorBots(handleJogo) {
   const seletor = document.getElementById('seletor-bot');
-  if (!seletor || !handleJogo?.temBot?.()) return;
+  if (!seletor) return;
+  const linha = seletor.closest('.seletor-bot');
   const perfil = carregarPerfil();
+  let tem = false;
   for (const [i, slot] of perfil.slots.entries()) {
     if (!slot) continue;
+    tem = true;
     const opcao = document.createElement('option');
     opcao.value = String(i);
     opcao.textContent = `${slot.nome} (${t('slotRotulo')} ${i + 1})`;
     seletor.appendChild(opcao);
   }
+  // sem bots próprios não há o que trocar (nem no solo): esconde a linha
+  if (linha) linha.hidden = !tem;
+  if (!tem || !handleJogo?.temBot?.()) return;
   seletor.addEventListener('change', () => {
     const slot = carregarPerfil().slots[Number(seletor.value)];
     if (!slot) return;
@@ -175,7 +266,8 @@ async function iniciarJogo() {
   const canvas = document.getElementById('tela-jogo');
 
   let watchdog = null;
-  if (querChefe && !querVS) {
+  // assist do Legend of Beasts é ferramenta de DEBUG (não shipped no dist)
+  if (querChefe && !querVS && modoDebug) {
     try {
       const r = await fetch('genomas/legend-of-beasts.json');
       if (r.ok) watchdog = await r.json();
@@ -186,15 +278,7 @@ async function iniciarJogo() {
 
   let vs = null;
   if (querVS) {
-    try {
-      const resposta = await fetch(urlGenoma);
-      if (!resposta.ok) throw new Error(`HTTP ${resposta.status}`);
-      vs = await resposta.json();
-    } catch (e) {
-      // sem genoma não tem bot: cai no F1 puro em vez de quebrar a página
-      console.warn(`Genoma do bot não carregou (${urlGenoma}): ${e.message} — seguindo sem VS.`);
-      vs = null;
-    }
+    vs = await resolverGenomaVs();
   }
 
   // modo de controle no toque (mobile): gestual (segurar/soltar na tela) ou
@@ -257,4 +341,208 @@ async function iniciarJogo() {
   }
 }
 
-(modoTreino ? iniciarTreino() : iniciarJogo()).catch((e) => console.error(e));
+/**
+ * Aba Campanha (F6c): escada de NPCs pré-treinados (genomas/campanha/nivel-N.json),
+ * duelo melhor de 3 reusando o motor do VS, progresso e recompensa (+20/nível,
+ * 1x) no perfil. Perder ou desistir volta pra escada sem pagar nada.
+ */
+let jogoCampanha = null; // handle do jogo criado no 1º duelo (reuse nos seguintes)
+let ultimoResultadoCampanha = null;
+
+async function buscarNpc(nivel) {
+  try {
+    const r = await fetch(`genomas/campanha/nivel-${nivel}.json`);
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    return await r.json();
+  } catch (e) {
+    console.warn(`NPC do nível ${nivel} não carregou: ${e.message}`);
+    return null;
+  }
+}
+
+/** Fim de duelo: credita +20 uma vez se venceu e volta pra escada. */
+function fimDueloCampanha({ nivel, venceu, cancelado }) {
+  ultimoResultadoCampanha = { nivel, venceu, cancelado: Boolean(cancelado) };
+  if (venceu) {
+    const perfil = carregarPerfil();
+    const r = registrarVitoriaCampanha(perfil, nivel);
+    salvarPerfil(perfil);
+    if (r.ok) atualizarCarteira(r.recompensa);
+  }
+  // cancelou: volta quase na hora; perdeu/venceu: deixa o banner respirar
+  setTimeout(
+    () => {
+      document.getElementById('secao-jogo').hidden = true;
+      document.getElementById('secao-campanha').hidden = false;
+      document.body.dataset.campanha = '0';
+      renderizarEscada();
+    },
+    cancelado ? 500 : 2200,
+  );
+}
+
+/** Opções do seletor: bots dos slots do jogador (+ casa só em ?debug). */
+function popularSeletorBotCampanha() {
+  const sel = document.getElementById('campanha-bot');
+  if (!sel) return;
+  const perfil = carregarPerfil();
+  const atual = sel.value;
+  sel.innerHTML = '';
+  let temSlot = false;
+  for (const [i, slot] of perfil.slots.entries()) {
+    if (!slot?.genoma) continue;
+    temSlot = true;
+    const op = document.createElement('option');
+    op.value = `slot:${i}`;
+    op.textContent = `${slot.nome} (${t('slotRotulo')} ${i + 1})`;
+    sel.appendChild(op);
+  }
+  // o Legend da casa é só ferramenta de debug (não vai no dist)
+  if (modoDebug) {
+    const opCasa = document.createElement('option');
+    opCasa.value = 'casa';
+    opCasa.textContent = t('campanhaCasaBot');
+    sel.appendChild(opCasa);
+  }
+  sel.disabled = !temSlot && !modoDebug;
+  // default: o primeiro bot do jogador; sem bots (e sem debug) fica vazio
+  sel.value = atual && [...sel.options].some((o) => o.value === atual) ? atual : (temSlot ? `slot:0` : modoDebug ? 'casa' : '');
+}
+
+/** Resolve o JSON do bot escolhido no seletor (slot do perfil; casa só debug). */
+async function jsonDoBotEscolhido() {
+  const sel = document.getElementById('campanha-bot');
+  const valor = sel?.value || '';
+  if (valor === 'casa') {
+    if (!modoDebug) return null;
+    try {
+      const r = await fetch('genomas/legend-of-speed.json');
+      return r.ok ? await r.json() : null;
+    } catch {
+      return null;
+    }
+  }
+  if (!valor.startsWith('slot:')) return null;
+  const i = Number(valor.split(':')[1]);
+  return carregarPerfil().slots[i]?.genoma ?? null;
+}
+
+/** Abre o duelo do nível: esconde a escada, mostra o jogo, (re)usa o handle. */
+async function abrirDuelo(nivel) {
+  const aviso = document.getElementById('campanha-aviso');
+  const botJson = await jsonDoBotEscolhido();
+  if (!botJson) {
+    if (aviso) {
+      aviso.hidden = false;
+      aviso.textContent = t('campanhaSemBot');
+    }
+    return;
+  }
+  const json = await buscarNpc(nivel);
+  if (!json) {
+    if (aviso) {
+      aviso.hidden = false;
+      aviso.textContent = `NPC do nível ${nivel} indisponível.`;
+    }
+    return;
+  }
+  if (aviso) aviso.hidden = true;
+  document.getElementById('secao-campanha').hidden = true;
+  document.getElementById('secao-jogo').hidden = false;
+  document.body.dataset.modo = 'vs'; // o duelo é uma corrida você × bot
+  document.body.dataset.campanha = '1';
+
+  const gestoToque = localStorage.getItem('dino-ia-gesto-toque') === '1';
+  if (!jogoCampanha) {
+    const { criarJogoHumano } = await import('./jogo.js');
+    jogoCampanha = await criarJogoHumano(document.getElementById('tela-jogo'), {
+      campanha: { nivel, genoma: json, botJson },
+      pipCanvas: document.getElementById('pip'),
+      gestoToque,
+      aoFimCampanha: fimDueloCampanha,
+    });
+    ligarBotoesDeToque(jogoCampanha);
+  } else {
+    jogoCampanha.trocarBot(json); // NPC do nível
+    jogoCampanha.novoDueloCampanha(nivel, botJson); // bot do jogador + seeds novas
+  }
+}
+
+/** Monta a escada a partir do perfil: vencidos ✓, atual ▶ clicável, resto 🔒. */
+function renderizarEscada() {
+  const perfil = carregarPerfil();
+  popularSeletorBotCampanha();
+  const lista = document.getElementById('campanha-niveis');
+  const atual = nivelAtualCampanha(perfil);
+  lista.innerHTML = '';
+  for (let n = 1; n <= CAMPANHA.niveis; n++) {
+    const li = document.createElement('li');
+    const vencido = nivelVencido(perfil, n);
+    const ehAtual = n === atual;
+    li.className = 'campanha-nivel' + (ehAtual ? ' atual' : '');
+    const icone = vencido ? '✓' : ehAtual ? '▶' : '🔒';
+    li.textContent = `${icone} ${t('campanhaNivel')} ${n} · 🪙 ${CAMPANHA.recompensa}`;
+    if (vencido) li.textContent += ` · ${t('campanhaVencido')}`;
+    else if (ehAtual) li.textContent += ` · ${t('campanhaClique')}`;
+    else li.textContent += ` · ${t('campanhaTravado')}`;
+    if (ehAtual) {
+      const botao = document.createElement('button');
+      botao.type = 'button';
+      botao.textContent = t('campanhaClique');
+      botao.addEventListener('click', () => abrirDuelo(n));
+      li.appendChild(botao);
+      li.tabIndex = 0;
+      li.addEventListener('click', () => abrirDuelo(n));
+      li.addEventListener('keydown', (e) => {
+        if (e.code === 'Enter' || e.code === 'Space') {
+          e.preventDefault();
+          abrirDuelo(n);
+        }
+      });
+    }
+    lista.appendChild(li);
+  }
+  const progresso = document.getElementById('campanha-progresso');
+  if (progresso) {
+    progresso.textContent =
+      atual === null
+        ? `${t('campanhaProgresso')}: ${CAMPANHA.niveis}/${CAMPANHA.niveis} · ${t('campanhaCompleta')}`
+        : `${t('campanhaProgresso')}: ${progressoCampanha(perfil)}/${CAMPANHA.niveis}`;
+  }
+}
+
+async function iniciarCampanha() {
+  document.getElementById('secao-jogo').hidden = true;
+  document.getElementById('secao-campanha').hidden = false;
+  document.body.dataset.campanha = '0';
+  renderizarEscada();
+
+  document.getElementById('campanha-desistir')?.addEventListener('click', () => {
+    jogoCampanha?.cancelarCampanha();
+  });
+  const ff = document.getElementById('campanha-ff');
+  ff?.addEventListener('click', () => {
+    if (!jogoCampanha) return;
+    const ligado = ff.classList.toggle('ativo');
+    jogoCampanha.campanhaFf(ligado);
+  });
+
+  // depuração/verificação (console do navegador)
+  window.__campanha = () => ({
+    niveis: CAMPANHA.niveis,
+    recompensa: CAMPANHA.recompensa,
+    sementesPorNivel: CAMPANHA.sementesPorNivel,
+    progresso: progressoCampanha(carregarPerfil()),
+    nivelAtual: nivelAtualCampanha(carregarPerfil()),
+    vencidos: carregarPerfil().campanha?.vencidos ?? [],
+    ultimoResultado: ultimoResultadoCampanha,
+    emDuelo: Boolean(jogoCampanha?.campanhaEstado()),
+  });
+  console.log('Dino IA — F6c: Campanha. Clique no nível atual para duelar (melhor de 3).');
+}
+
+// cabeçalho novo: moedas e perfil valem em qualquer aba (inclusive treino/campanha)
+atualizarCarteira();
+inicializarChipPerfil();
+
+(modoTreino ? iniciarTreino() : modoCampanha ? iniciarCampanha() : iniciarJogo()).catch((e) => console.error(e));

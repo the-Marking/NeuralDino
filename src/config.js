@@ -418,6 +418,50 @@ export const ECONOMIA = {
 };
 
 // ---------------------------------------------------------------------------
+// Lojinha (F6b): catálogo de cosméticos. Tudo é "só código" (tint do sprite,
+// cor/fonte do nick, emoji do avatar) — arte nova fica para o chat de UI,
+// como manda o PLANOS. O padrão (sem cosmético) é grátis e implícito.
+//   tipo: 'cor' (recolor do dino) | 'nickCor' | 'nickFonte' | 'avatar'
+//   valor: o que o render/home usa quando equipado (hex, 'pixel'/'mono', emoji)
+// ---------------------------------------------------------------------------
+export const LOJA = {
+  itens: [
+    { id: 'cor-ouro', tipo: 'cor', valor: '#f2c94c', preco: 80 },
+    { id: 'cor-rubi', tipo: 'cor', valor: '#e5534b', preco: 80 },
+    { id: 'cor-jade', tipo: 'cor', valor: '#2a7e3f', preco: 80 },
+    { id: 'cor-cobalto', tipo: 'cor', valor: '#2d7dd2', preco: 80 },
+    { id: 'cor-ametista', tipo: 'cor', valor: '#8e44ad', preco: 120 },
+    { id: 'nick-branco', tipo: 'nickCor', valor: '#ffffff', preco: 30 },
+    { id: 'nick-ouro', tipo: 'nickCor', valor: '#f2c94c', preco: 30 },
+    { id: 'nick-neon', tipo: 'nickCor', valor: '#7ee081', preco: 30 },
+    { id: 'nick-rosa', tipo: 'nickCor', valor: '#ff6ec7', preco: 50 },
+    { id: 'nick-pixel', tipo: 'nickFonte', valor: 'pixel', preco: 40 },
+    { id: 'nick-mono', tipo: 'nickFonte', valor: 'mono', preco: 40 },
+    { id: 'av-dino', tipo: 'avatar', valor: '🦖', preco: 20 },
+    { id: 'av-fogo', tipo: 'avatar', valor: '🔥', preco: 20 },
+    { id: 'av-raio', tipo: 'avatar', valor: '⚡', preco: 20 },
+    { id: 'av-coroa', tipo: 'avatar', valor: '👑', preco: 60 },
+  ],
+};
+
+// ---------------------------------------------------------------------------
+// Campanha (F6c): escada de NPCs pré-treinados, dificuldade crescente. O
+// esqueleto (aba + lista de níveis) mora em jogar.html/main.js; o DUELO
+// (melhor de 3 seeds por nível, genomas dos NPCs, progresso no perfil) é a
+// implementação do modo — ver PLANOS.md §F6c e o prompt do chat do modo.
+// ---------------------------------------------------------------------------
+export const CAMPANHA = {
+  niveis: 8, // NPCs pré-treinados em genomas/campanha/ (um por nível)
+  sementesPorNivel: 3, // melhor de 3: venceu 2, levou o nível
+  recompensa: 20, // moedas por nível vencido (PLANOS §F6c)
+  // Handicap de ritmo do NPC por nível (multiplica a velocidade do bot).
+  // Medição mostrou que no modo corrida até rede aleatória termina a prova
+  // (fitness satura), então habilidade sozinha não escala dificuldade; o
+  // ritmo é o eixo que separa degraus numa corrida. 1.0 = justo; >1 = boss.
+  handicapVelocidade: [0.6, 0.7, 0.8, 0.9, 1.0, 1.08, 1.16, 1.24],
+};
+
+// ---------------------------------------------------------------------------
 // Sensores (entrada da rede) — tudo normalizado em [0, 1]
 // ---------------------------------------------------------------------------
 export const SENSORES = {

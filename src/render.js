@@ -1382,6 +1382,29 @@ export function criarRender(canvas, escala = 2) {
   }
 
   /**
+   * Nick do jogador acima do dino (cosmético F6b). Só o dino humano recebe;
+   * é puramente visual (não toca em hitbox/simulação). Pisca junto com o dino
+   * quando invulnerável. fonte 'pixel' usa a Press Start 2P da página.
+   */
+  function desenharNick(mundo, nick, deslocX) {
+    const dino = mundo.dino;
+    if (mundo.gracioso > 0 && Math.floor(mundo.tick / 5) % 2 === 0) return;
+    const altura = dino.agachado ? MUNDO.dinoAlturaAgachado : MUNDO.dinoAltura;
+    const x = (dino.x ?? MUNDO.dinoX) + deslocX + MUNDO.dinoLargura / 2;
+    const y = dino.y - altura - 6;
+    ctx.save();
+    ctx.font = nick.fonte === 'mono' ? '10px monospace' : '8px "Press Start 2P", monospace';
+    ctx.textAlign = 'center';
+    // contorno escuro: o nick precisa legir no céu claro (dia) e no escuro (noite)
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(0, 0, 0, 0.85)';
+    ctx.strokeText(nick.texto, x, y);
+    ctx.fillStyle = nick.cor ?? '#ffffff';
+    ctx.fillText(nick.texto, x, y);
+    ctx.restore();
+  }
+
+  /**
    * Desenha um frame completo.
    * @param {object} mundo
    * @param {object} info { pontos, recorde, estado, cor?, mensagem?, vs? }
@@ -1425,6 +1448,7 @@ export function criarRender(canvas, escala = 2) {
       desenharChefe(mundo);
       desenharDino(mundo.dino, mundo, info.cor ?? null, deslocChefe, t);
     }
+    if (info.nick?.texto) desenharNick(mundo, info.nick, deslocChefe);
     for (const obs of mundo.obstaculos) {
       desenharObstaculo(obs, mundo, t, deslocChefe);
     }
@@ -1500,6 +1524,16 @@ export function criarRender(canvas, escala = 2) {
       if (info.boost) {
         if (info.boost.ativo) texto(traduzir('boostAtivo'), MUNDO.largura - 195, 44, '#2a7e3f');
         else if (info.boost.disponivel) texto('BOOST: ↓↓↓', MUNDO.largura - 195, 44, '#c0392b');
+      }
+      // placar da campanha (melhor de 3): nível, round e placar você×bot
+      if (info.campanha) {
+        const c = info.campanha;
+        texto(
+          `${traduzir('campanhaNivel')} ${c.nivel} · ${traduzir('campanhaRound')} ${c.round}/${c.total} · ${c.placarVoce}×${c.placarBot}`,
+          MUNDO.largura - 195,
+          58,
+          '#8e44ad',
+        );
       }
     }
 

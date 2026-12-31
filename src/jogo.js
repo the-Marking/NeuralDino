@@ -7,10 +7,11 @@
 import { criarMundo, passo, lerSensores, ACAO, proximoObstaculo, drenarEventos } from './core/mundo.js';
 import { criarExecutor, escolherAcao } from './core/rede.js';
 import { deJson } from './core/genoma.js';
-import { JOGO, MUNDO, SENSORES, ANIMACAO, PONTUACAO, CORRIDA, IMA, REDE, CHEFE } from './config.js';
+import { JOGO, MUNDO, SENSORES, ANIMACAO, PONTUACAO, CORRIDA, IMA, REDE, CHEFE, CAMPANHA } from './config.js';
 import { criarRender } from './render.js';
 import { t } from './idioma.js';
 import { tocar, iniciarAudio } from './audio.js';
+import { carregarPerfil, cosmeticoEquipado } from './core/perfil.js';
 
 /** Cor do bot no modo VS (o dourado do líder da F3). */
 const COR_BOT = '#f2c94c';
@@ -43,14 +44,17 @@ function codigoDaTecla(e) {
  *     (debug.html não passa — debug não gera moedas).
  */
 export async function criarJogoHumano(canvas, opcoes = {}) {
-  // ---------- modo VS (F4): bot carregado de um genoma ----------
+  // ---------- modo VS (F4) / Campanha (F6c): bot carregado de um genoma ----------
   // Valida ANTES de criar os renders: genoma ausente/inválido cai para o solo,
   // e o solo não precisa da 2ª instância de render (o canvas #pip fica
   // escondido e nunca é desenhado — era ~2× o custo de chroma no boot).
+  // A Campanha reusa o MESMO motor do VS (corrida), só que com seeds sorteadas
+  // por duelo e placar melhor-de-3; o genoma do bot vem do NPC do nível.
+  const jsonBot = opcoes.vs ?? opcoes.campanha?.genoma ?? null;
   let genomaBot = null;
-  if (opcoes.vs) {
+  if (jsonBot) {
     try {
-      genomaBot = deJson(opcoes.vs); // valida o contrato (versão/pesos/valores)
+      genomaBot = deJson(jsonBot); // valida o contrato (versão/pesos/valores)
       const arquiteturaOk =
         genomaBot.arquitetura.length === REDE.camadas.length &&
         genomaBot.arquitetura.every((n, i) => n === REDE.camadas[i]);
@@ -65,7 +69,22 @@ export async function criarJogoHumano(canvas, opcoes = {}) {
     }
   }
   const modoVS = genomaBot !== null;
+  let modoCampanha = modoVS && Boolean(opcoes.campanha);
   const modoChefe = !modoVS && opcoes.chefe === true; // sapo perseguidor (humano, sem teto de ticks)
+
+  // Campanha (F6c) é bot × bot: o "jogador" é um bot DELE (slot ou casa) dirigido
+  // por um executor; o NPC do nível é o genomaBot (mundo adversário). Sem input
+  // humano no duelo — o jogador assiste e escolhe o bot antes.
+  let executorA = null;
+  const bufA = new Float64Array(SENSORES.quantidade);
+  if (modoCampanha && opcoes.campanha.botJson) {
+    try {
+      executorA = criarExecutor(deJson(opcoes.campanha.botJson));
+    } catch (e) {
+      console.warn(`Bot do jogador inválido na campanha — duelo cancelado: ${e.message}`);
+      executorA = null;
+    }
+  }
 
   const { carregar, desenhar } = criarRender(canvas);
   await carregar(); // folhas críticas primeiro; escudo/ímã chegam em segundo plano
@@ -86,8 +105,24 @@ export async function criarJogoHumano(canvas, opcoes = {}) {
   // seed fixa (?seed=) => mesma corrida sempre; senão, curso novo a cada corrida
   const seedFixa = Number.isFinite(opcoes.seed) ? opcoes.seed : null;
 
+  // Campanha: 3 seeds sorteadas POR DUELO (melhor de 3). Placar e round vivem
+  // aqui; o motor de corrida/VS abaixo é o mesmo de sempre.
+  let camp = modoCampanha
+    ? {
+        nivel: Number(opcoes.campanha.nivel) || 1,
+        seeds: Array.from({ length: CAMPANHA.sementesPorNivel }, () => Math.floor(Math.random() * 1e9) + 1),
+        indice: 0,
+        placar: { voce: 0, bot: 0 },
+        encerrado: false,
+        venceu: false,
+        notificado: false,
+        cancelado: false,
+      }
+    : null;
+
+  const seedInicial = camp ? camp.seeds[0] : (seedFixa ?? Date.now());
   let mundo = criarMundo(
-    seedFixa ?? Date.now(),
+    seedInicial,
     modoChefe
       ? { chefe: true, maxTicks: Infinity, puloDuplo: true, paredeExigeMoedas: true }
       : { puloDuplo: true, paredeExigeMoedas: true },
@@ -97,6 +132,7 @@ export async function criarJogoHumano(canvas, opcoes = {}) {
   // primeiro em CORRIDA.metaPx vence; bater desacelera em vez de matar.
   let mundoBot = modoVS ? criarMundo(mundo.seed, { corrida: true, puloDuplo: true, paredeExigeMoedas: true }) : null;
   if (modoVS) mundo = criarMundo(mundo.seed, { corrida: true, puloDuplo: true, paredeExigeMoedas: true });
+  aplicarHandicapBot(); // campanha: ritmo do NPC por nível (só o mundo do bot)
 
   // assist do Legend of Beasts: mesmo curso do mundo humano; PiP lateral mostra
   // a visão da rede (não interfere no seu mundo)
@@ -125,6 +161,24 @@ export async function criarJogoHumano(canvas, opcoes = {}) {
   // Recorde persistente (localStorage)
   const RECORDE_KEY = 'dino-ia-recorde';
   let recorde = Number(localStorage.getItem(RECORDE_KEY) || 0);
+
+  // Cosméticos equipados (F6b): recolor do dino + nick acima dele. Só visual;
+  // lidos do perfil uma vez por partida (não por frame) e refrescados no restart.
+  function lerCosmeticos() {
+    const perfil = carregarPerfil();
+    const nome = String(perfil.nome ?? '').trim().slice(0, 12);
+    return {
+      cor: cosmeticoEquipado(perfil, 'cor')?.valor ?? null,
+      nick: nome
+        ? {
+            texto: nome,
+            cor: cosmeticoEquipado(perfil, 'nickCor')?.valor ?? '#ffffff',
+            fonte: cosmeticoEquipado(perfil, 'nickFonte')?.valor ?? 'pixel',
+          }
+        : null,
+    };
+  }
+  let cosmeticos = lerCosmeticos();
 
   // F6a: reporta o fim do episódio para fora (quem credita no perfil é o
   // main.js). `creditar` guarda para não chamar duas vezes no mesmo episódio.
@@ -342,8 +396,10 @@ export async function criarJogoHumano(canvas, opcoes = {}) {
       iniciarAudio(); // primeiro gesto do teclado libera o áudio (autoplay)
 
       if (modoVS) {
-        // Revanche: antes de marcar o input, para não pular no primeiro tick
+        // Revanche: antes de marcar o input, para não pular no primeiro tick.
+        // Na campanha o fim do duelo NÃO pede revanche: o main volta pra escada.
         if (estado === 'vsFim') {
+          if (modoCampanha) return;
           reiniciarVS();
           return;
         }
@@ -404,6 +460,7 @@ export async function criarJogoHumano(canvas, opcoes = {}) {
     ticksNoAr = 0;
     acumulador = 0; // sem isso, esperar no GAME OVER acumula ticks e a
     // reiniciada dava uma "rajada" que matava o dino na hora
+    cosmeticos = lerCosmeticos(); // pega skin/nick comprados sem recarregar
     reiniciarCredito(); // novo episódio: o próximo fim credita de novo
     // watchdog: mesmo curso do novo mundo humano
     if (mundoWatch) {
@@ -411,16 +468,19 @@ export async function criarJogoHumano(canvas, opcoes = {}) {
     }
   }
 
-  /** Revanche do VS: mesmo curso se ?seed= estiver fixo, senão curso novo. */
-  function reiniciarVS() {
-    const seed = seedFixa ?? Date.now();
+  /** Revanche do VS: mesmo curso se ?seed= estiver fixo, senão curso novo.
+   *  Na Campanha, `seedOverride` é a seed do round atual (sorteada no duelo). */
+  function reiniciarVS(seedOverride) {
+    const seed = seedOverride ?? (seedFixa ?? Date.now());
     mundo = criarMundo(seed, { corrida: true, puloDuplo: true, paredeExigeMoedas: true });
     mundoBot = criarMundo(seed, { corrida: true, puloDuplo: true, paredeExigeMoedas: true }); // MESMO curso para os dois
+    aplicarHandicapBot();
     vsMensagem = '';
     input.pular = false;
     input.agachar = false;
     acumulador = 0;
     estado = 'vsCorrendo';
+    cosmeticos = lerCosmeticos();
     reiniciarCredito(); // nova corrida: o próximo fim credita de novo
   }
 
@@ -499,6 +559,19 @@ export async function criarJogoHumano(canvas, opcoes = {}) {
     }
   }
 
+  /**
+   * Campanha: aplica o ritmo (handicap) do NPC no mundo do BOT, por nível.
+   * Só mexe no mundo do oponente — o humano corre com a física normal.
+   * Determinístico: o multiplicador vem de CAMPANHA.handicapVelocidade.
+   */
+  function aplicarHandicapBot() {
+    if (!modoCampanha || !camp || !mundoBot) return;
+    const m = CAMPANHA.handicapVelocidade[camp.nivel - 1] ?? 1;
+    mundoBot.config.velocidadeMaxima = JOGO.velocidadeMaxima * m;
+    mundoBot.velocidadeBase = JOGO.velocidadeInicial * m;
+    mundoBot.velocidade = JOGO.velocidadeInicial * m;
+  }
+
   /** Um tick do bot: sensores do MUNDO DELE -> rede -> passo do MUNDO DELE. */
   function passoBot() {
     if (mundoBot.acabou) return;
@@ -534,6 +607,10 @@ export async function criarJogoHumano(canvas, opcoes = {}) {
 
     const dH = mundo.distancia;
     const dB = mundoBot.distancia;
+    if (modoCampanha) {
+      registrarRoundCampanha(dH, dB);
+      return;
+    }
     if (Math.abs(dH - dB) < 1) {
       tocar('vitoria');
       finalizarVS(t('empate'), 2); // empate: bônus do 2º
@@ -544,6 +621,66 @@ export async function criarJogoHumano(canvas, opcoes = {}) {
       tocar('game-over');
       finalizarVS(t('botVenceu'), 2);
     }
+  }
+
+  // ---------- Campanha (F6c): placar melhor-de-3 (bot × bot) ----------
+  let campAutoAte = performance.now() + 1500; // 1º round também auto-começa
+  let campFf = false; // ⏩ acelera o duelo (8×) p/ não esperar 3 corridas
+
+  /** Fecha o duelo da campanha e avisa o main (que credita a recompensa). */
+  function encerrarDueloCampanha(venceu, cancelado = false) {
+    camp.encerrado = true;
+    camp.venceu = venceu;
+    camp.cancelado = Boolean(cancelado);
+    estado = 'vsFim';
+    vsMensagem = cancelado
+      ? t('campanhaCancelado')
+      : venceu
+        ? t('campanhaVitoria').replace('{n}', String(camp.nivel))
+        : t('campanhaDerrota').replace('{n}', String(camp.nivel));
+    if (!cancelado) {
+      tocar(venceu ? 'vitoria' : 'game-over');
+      registrarRecordHumano();
+    }
+    if (!camp.notificado) {
+      camp.notificado = true;
+      opcoes.aoFimCampanha?.({ nivel: camp.nivel, venceu, cancelado: Boolean(cancelado) });
+    }
+  }
+
+  /**
+   * Um round (seed) terminou: pontua, avança para a próxima seed ou encerra o
+   * duelo. Empate por seed não pontua ninguém; se após as 3 seeds ninguém fez
+   * 2, leva quem tem mais rounds (igualdade = nível NÃO vencido).
+   */
+  function registrarRoundCampanha(dH, dB) {
+    if (Math.abs(dH - dB) < 1) {
+      // empate na seed: ninguém pontua
+    } else if (dH > dB) {
+      camp.placar.voce++;
+      tocar('vitoria');
+    } else {
+      camp.placar.bot++;
+      tocar('game-over');
+    }
+    camp.indice++;
+
+    if (camp.placar.voce >= 2) return encerrarDueloCampanha(true);
+    if (camp.placar.bot >= 2) return encerrarDueloCampanha(false);
+    if (camp.indice >= camp.seeds.length) {
+      return encerrarDueloCampanha(camp.placar.voce > camp.placar.bot);
+    }
+    // próxima seed: pausa curta mostrando o placar e auto-começa (bot × bot)
+    reiniciarVS(camp.seeds[camp.indice]);
+    estado = 'vsPreparando';
+    campAutoAte = performance.now() + 1500;
+  }
+
+  /** Botão "Voltar": cancela o duelo sem registrar derrota nem recompensa. */
+  function cancelarCampanha() {
+    if (!modoCampanha || !camp || camp.encerrado) return false;
+    encerrarDueloCampanha(false, true);
+    return true;
   }
 
   /**
@@ -557,8 +694,14 @@ export async function criarJogoHumano(canvas, opcoes = {}) {
     finalizarEpisodio({ tipo: 'corrida', moedas: mundo.moedasPegadas, segundos: mundo.tick / 60, posicao });
   }
 
-  /** Banner central do VS (string vazia = nada). */
+  /** Banner central do VS (string vazia = nada). Na campanha mostra o placar. */
   function mensagemVS() {
+    if (modoCampanha && camp && !camp.encerrado && estado === 'vsPreparando') {
+      return (
+        `${t('campanhaRound')} ${Math.min(camp.indice + 1, camp.seeds.length)}/${camp.seeds.length} · ` +
+        `${t('campanhaPlacar')} ${camp.placar.voce}×${camp.placar.bot} · ${t('campanhaProximoRound')}`
+      );
+    }
     if (estado === 'vsPreparando') return t('espacoCorrida');
     if (estado === 'vsFim') return vsMensagem;
     return '';
@@ -626,10 +769,18 @@ export async function criarJogoHumano(canvas, opcoes = {}) {
     return true;
   }
 
-  /** Um tick lógico do VS: humano + bot + apuração do fim. */
-  function tickVS(acao) {
-    // humano (passo() é no-op quando já chegou na meta)
+  /** Um tick lógico do VS: lado A (humano OU bot do jogador na campanha) + bot B. */
+  function tickVS() {
+    // lado A: na campanha bot×bot quem dirige é o executor do bot escolhido;
+    // no VS normal é o input humano.
     if (!mundo.acabou) {
+      let acao;
+      if (executorA) {
+        lerSensores(mundo, bufA);
+        acao = escolherAcao(executorA(bufA));
+      } else {
+        acao = acaoAtual();
+      }
       const noChaoAntes = mundo.dino.noChao;
       const pulosAntes = mundo.dino.pulos;
       passo(mundo, acao);
@@ -650,7 +801,7 @@ export async function criarJogoHumano(canvas, opcoes = {}) {
     if (estado === 'jogando') {
       tickJogando(acaoAtual());
       passoWatch();
-    } else if (estado === 'vsCorrendo') tickVS(acaoAtual());
+    } else if (estado === 'vsCorrendo') tickVS();
   }
 
   function loop(tempo) {
@@ -660,8 +811,13 @@ export async function criarJogoHumano(canvas, opcoes = {}) {
     ultimoTempo = tempo;
     // pausado no debug: zera o acumulador (senão o retorno vem com rajada)
     if (pausado) acumulador = 0;
-    else if (estado === 'jogando' || estado === 'vsCorrendo') acumulador += delta;
+    else if (estado === 'jogando' || estado === 'vsCorrendo') acumulador += delta * (modoCampanha && campFf ? 8 : 1);
     else acumulador = 0;
+
+    // campanha bot×bot: o próximo round começa sozinho após a pausa do placar
+    if (modoCampanha && estado === 'vsPreparando' && performance.now() >= campAutoAte) {
+      estado = 'vsCorrendo';
+    }
 
     if (estado === 'jogando') {
       const acao = acaoAtual();
@@ -671,10 +827,9 @@ export async function criarJogoHumano(canvas, opcoes = {}) {
         passoWatch();
       }
     } else if (estado === 'vsCorrendo') {
-      const acao = acaoAtual();
       while (acumulador >= DT && estado === 'vsCorrendo') {
         acumulador -= DT;
-        tickVS(acao);
+        tickVS();
       }
     }
 
@@ -699,7 +854,8 @@ export async function criarJogoHumano(canvas, opcoes = {}) {
         semHud: true, // estatísticas e placar moram no painel HTML lateral
         recorde,
         estado,
-        cor: null,
+        cor: cosmeticos.cor,
+        nick: cosmeticos.nick,
         mensagem: mensagemVS(),
         vs: {
           humanoPx: Math.floor(mundo.distancia),
@@ -712,6 +868,15 @@ export async function criarJogoHumano(canvas, opcoes = {}) {
           moedas: mundo.moedasPegadas,
           custo: CORRIDA.boostMoedas,
         },
+        campanha: camp
+          ? {
+              nivel: camp.nivel,
+              placarVoce: camp.placar.voce,
+              placarBot: camp.placar.bot,
+              round: Math.min(camp.indice + 1, camp.seeds.length),
+              total: camp.seeds.length,
+            }
+          : null,
         pip: { mundo: mundoBot },
       };
       desenhar(mundo, info, 0, particulas, nuvens, dinoExtra);
@@ -728,6 +893,8 @@ export async function criarJogoHumano(canvas, opcoes = {}) {
         semHud: true, // estatísticas moram no painel HTML lateral
         recorde,
         estado,
+        cor: cosmeticos.cor,
+        nick: cosmeticos.nick,
         mensagem: modoChefe && estado === 'venceu' ? t('chefeDerrotado') : undefined,
       }, frame, particulas, nuvens);
       if (renderWatchPip && mundoWatch) renderWatchPip.desenharPipExterno(mundoWatch);
@@ -777,6 +944,14 @@ export async function criarJogoHumano(canvas, opcoes = {}) {
         mundoBot.velocidadeBase = px;
       }
     },
+    /** Só o bot (debug de duelo da campanha: deixa o round terminar rápido). */
+    velocidadeBot(px) {
+      if (!mundoBot) return false;
+      mundoBot.config.velocidadeMaxima = px;
+      mundoBot.velocidadeBase = px;
+      mundoBot.velocidade = px;
+      return true;
+    },
     moedas(n) {
       mundo.moedasPegadas = n;
       if (mundoBot) mundoBot.moedasPegadas = n;
@@ -824,6 +999,59 @@ export async function criarJogoHumano(canvas, opcoes = {}) {
     },
     temBot: () => executorBot !== null,
     temWatch: () => executorWatch !== null,
+    /** Campanha: cancela o duelo (sem derrota registrada, sem recompensa). */
+    cancelarCampanha,
+    /** Campanha: liga/desliga o ⏩ (8×) do duelo bot×bot. */
+    campanhaFf(ligado) {
+      campFf = ligado !== false;
+      return campFf;
+    },
+    /**
+     * Campanha: começa UM duelo novo num nível. `botJson` troca o bot do
+     * jogador (slot/casa) e `trocarBot` antes troca o NPC. Re-sorteia as 3
+     * seeds, zera o placar e auto-começa após a pausa do placar.
+     */
+    novoDueloCampanha(nivel, botJson) {
+      if (!modoVS) return false;
+      if (botJson) {
+        try {
+          executorA = criarExecutor(deJson(botJson));
+        } catch (e) {
+          console.warn(`Bot do jogador inválido: ${e.message}`);
+          return false;
+        }
+      }
+      modoCampanha = true;
+      camp = {
+        nivel: Number(nivel) || 1,
+        seeds: Array.from({ length: CAMPANHA.sementesPorNivel }, () => Math.floor(Math.random() * 1e9) + 1),
+        indice: 0,
+        placar: { voce: 0, bot: 0 },
+        encerrado: false,
+        venceu: false,
+        notificado: false,
+        cancelado: false,
+      };
+      reiniciarVS(camp.seeds[0]);
+      aplicarHandicapBot();
+      estado = 'vsPreparando';
+      campAutoAte = performance.now() + 1500;
+      vsMensagem = '';
+      return true;
+    },
+    /** Campanha: snapshot do duelo p/ UI/debug (null fora da campanha). */
+    campanhaEstado: () =>
+      camp
+        ? {
+            nivel: camp.nivel,
+            seeds: [...camp.seeds],
+            indice: camp.indice,
+            placar: { ...camp.placar },
+            encerrado: camp.encerrado,
+            venceu: camp.venceu,
+            estado,
+          }
+        : null,
     /** Botão BOOST dedicado (mobile): usa o boost sem passar pelo ↓↓↓/gesto. */
     usarBoost() {
       tentarBoost();

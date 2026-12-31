@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Dino IA — Admin (dev, não publicar)</title>
+    <style>
+      :root { color-scheme: dark; --fundo:#10131c; --painel:#171c2b; --borda:#303a55; --tinta:#e9ecf5; --suave:#a7b0c8; --ouro:#f2c94c; --perigo:#e5534b; }
+      * { box-sizing:border-box; }
+      body { margin:0; font-family:system-ui,'Segoe UI',Roboto,sans-serif; background:var(--fundo); color:var(--tinta); padding:24px; }
+      h1 { font-size:20px; } h2 { font-size:15px; color:var(--ouro); margin:22px 0 8px; border-bottom:1px solid var(--borda); padding-bottom:6px; }
+      .cartao { background:var(--painel); border:1px solid var(--borda); border-radius:10px; padding:14px 16px; max-width:760px; margin-bottom:14px; }
+      label { display:block; font-size:13px; color:var(--suave); margin:8px 0 4px; }
+      input, select, button { font:inherit; font-size:14px; color:var(--tinta); background:#1e2538; border:1px solid var(--borda); border-radius:6px; padding:6px 9px; }
+      button { cursor:pointer; } button:hover { background:#2a3350; }
+      .linha { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:8px 0; }
+      .aviso { color:var(--ouro); font-size:13px; min-height:18px; }
+      table { border-collapse:collapse; font-size:13px; width:100%; }
+      td, th { border:1px solid var(--borda); padding:5px 8px; text-align:left; }
+      .tag { color:var(--suave); font-size:12px; }
+      a { color:var(--ouro); }
+    </style>
+  </head>
+  <body>
+    <h1>🛠 Admin do Dino IA <span class="tag">(ferramenta de desenvolvimento — NÃO vai para o dist/publicação)</span></h1>
+    <p class="aviso" id="admin-aviso"></p>
+
+    <div class="cartao" id="admin-login">
+      <h2>Sessão de admin</h2>
+      <label for="admin-senha">Senha de admin</label>
+      <input type="password" id="admin-senha" autocomplete="current-password" />
+      <div class="linha"><button type="button" id="admin-entrar">Entrar</button></div>
+      <p class="tag">A senha mora em <code>src/admin.js</code> (arquivo fora do build público). O desbloqueio vale só para esta aba (sessionStorage).</p>
+    </div>
+
+    <div id="admin-corpo" hidden>
+      <div class="cartao">
+        <h2>Carteira</h2>
+        <div class="linha">
+          <span>Moedas atuais: <b id="adm-moedas">0</b></span>
+          <input type="number" id="adm-moedas-valor" value="500" min="0" step="10" style="width:110px" />
+          <button type="button" data-moeda="set">Definir</button>
+          <button type="button" data-moeda="add">Somar</button>
+          <button type="button" data-moeda="sub">Subtrair</button>
+        </div>
+      </div>
+
+      <div class="cartao">
+        <h2>Loja (cosméticos)</h2>
+        <table id="adm-loja"></table>
+        <div class="linha">
+          <button type="button" id="adm-loja-tudo">Dar todos</button>
+          <button type="button" id="adm-loja-nada">Tirar todos</button>
+        </div>
+        <h2>Equipados</h2>
+        <div class="linha" id="adm-equipados"></div>
+      </div>
+
+      <div class="cartao">
+        <h2>Slots de bot</h2>
+        <table id="adm-slots"></table>
+      </div>
+
+      <div class="cartao">
+        <h2>Campanha</h2>
+        <div class="linha" id="adm-campanha"></div>
+        <div class="linha"><button type="button" id="adm-campanha-zera">Zerar campanha</button></div>
+      </div>
+
+      <div class="cartao">
+        <h2>Perfil</h2>
+        <div class="linha">
+          <button type="button" id="adm-perfil-exportar">Exportar JSON</button>
+          <label class="tag" for="adm-perfil-importar" style="margin:0">Importar</label>
+          <input type="file" id="adm-perfil-importar" accept="application/json,.json" />
+          <button type="button" id="adm-perfil-novo">Zerar perfil (novo)</button>
+          <button type="button" id="adm-sair">Travar sessão</button>
+        </div>
+      </div>
+    </div>
+
+    <p class="tag"><a href="debug.html">← tela de debug</a> · <a href="index.html">home</a></p>
+    <script type="module" src="src/admin.js"></script>
+  </body>
+</html>

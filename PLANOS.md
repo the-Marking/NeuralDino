@@ -307,17 +307,31 @@ Dividida em 4 sub-fases (uma sessão cada); detalhes em §5.1.1.
 - [x] Salvar o melhor do treino num slot (grátis) e correr contra ele no VS (seletor de bot no painel do VS)
 - [x] Pronto: joga, junta moedas, treina um bot e corre contra ele *(verificado no navegador em 29/12/2026)*
 
-#### F6b — Lojinha (cosméticos + slots extras)
-- [ ] **Slots 6–15**: preço crescente 100→1000 (total 5.500)
-- [ ] **Cosméticos**: recolor do dino, arte nova (visual no chat de UI/publicação),
-      nick acima do dino em cores/fontes diferentes; avatar emoji/inicial + cor
-- [ ] Pronto: compra uma skin e um slot e o progresso persiste ao fechar/abrir
+#### F6b — Lojinha (cosméticos + slots extras) ✅ implementada em 30/12/2026
+- [x] **Slots 6–15**: preço crescente 100→1000 (total 5.500) — `comprarSlotExtra`
+      em `src/core/perfil.js`, UI na home (`index.html` → seção Loja)
+- [x] **Cosméticos** (só código, catálogo `LOJA` em `src/config.js`): recolor do
+      dino (tint no sprite via `info.cor`), nick acima do dino em cores/fontes
+      (`desenharNick` no render, com contorno p/ legibilidade), avatar emoji +
+      cor na home. **Arte nova fica para o chat de UI/publicação** (decisão do plano)
+- [x] Pronto: compra uma skin e um slot e o progresso persiste ao fechar/abrir
+      (verificado no navegador em 30/12/2026; testes em `testes/loja.test.js`)
 
-#### F6c — Campanha e duelo melhor de 3 (local)
-- [ ] **Campanha**: 8–10 NPCs pré-treinados no repo, dificuldade crescente; melhor de 3
-      seeds aleatórias por nível (+20 moedas por vitória)
-- [ ] **Duelo você × bot melhor de 3** (evolui o VS da F4: 3 seeds sorteadas)
-- [ ] Pronto: zera a campanha
+#### F6c — Campanha e duelo melhor de 3 (local) ✅ implementada em 31/12/2026
+- [x] **Campanha**: 8 NPCs pré-treinados no repo (`genomas/campanha/nivel-N.json`,
+      gerados por `tools/gerar_npc_campanha.mjs`), dificuldade crescente **calibrada
+      por medição** (fitness de corrida em 8 seeds) + **handicap de ritmo por nível**
+      (`CAMPANHA.handicapVelocidade` 0.60→1.24); melhor de 3 seeds aleatórias por
+      duelo; **+20 moedas por nível, paga 1x** (rejogar não paga)
+- [x] **Duelo bot × bot melhor de 3**: o jogador escolhe qual bot dos seus slots
+      (ou o Legend of Speed da casa) enfrenta o NPC; os dois lados rodam
+      autônomos no motor do VS/corrida (⏩ 8× para acelerar; rounds auto-avançam).
+      Empate por seed não pontua; **Voltar** cancela o duelo sem pagar nem perder
+- [x] Progresso no perfil (`campanha.vencidos`, **versão 2 com migração v1→v2**);
+      escada na aba `?aba=campanha` (✓ vencido / ▶ atual clicável / 🔒 travado,
+      progresso X/8) e card da home sai do "em breve"
+- [x] Pronto: zera a campanha (testes em `testes/campanha.test.js`; verificado no
+      navegador em 31/12/2026 nos dois idiomas)
 
 #### F6d — Página inicial ✅ implementada em 29/12/2026 (antecipada por decisão do dono; F6b/F6c seguem pendentes)
 - [x] Home em **página separada** (`index.html` = home; casca do jogo em `jogar.html`, treino via

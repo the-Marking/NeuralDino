@@ -7,9 +7,9 @@
 // o navegador usa o localStorage de verdade. Sem localStorage (navegador
 // bloqueado), o jogo funciona com perfil novo que não persiste.
 
-import { ECONOMIA } from '../config.js';
+import { ECONOMIA, LOJA, CAMPANHA } from '../config.js';
 
-export const VERSAO_PERFIL = 1;
+export const VERSAO_PERFIL = 2; // v2 (31/12/2026): adiciona progresso da Campanha (F6c)
 export const CHAVE_PERFIL = 'dino-ia-perfil';
 
 /** Storage padrão: o localStorage do navegador (ou null se indisponível). */
@@ -34,15 +34,41 @@ export function criarPerfilNovo() {
     slotsComprados: 0, // F6b vende os extras (até ECONOMIA.slotsMaximos)
     treinoBoasVindasUsado: false,
     estatisticas: { partidas: 0, moedasGanhas: 0, treinos: 0 },
+    // F6b lojinha: o que possui e o que está equipado por tipo de cosmético.
+    // Perfis antigos (sem este campo) ganham o default no normalizarPerfil.
+    cosmeticos: {
+      possui: [],
+      equipado: { cor: null, nickCor: null, nickFonte: null, avatar: null },
+    },
+    // F6c campanha: níveis vencidos (recompensa paga 1x por nível).
+    campanha: { vencidos: [] },
   };
+}
+
+/**
+ * Migração de versão do perfil. v1 → v2: acrescenta o bloco da Campanha.
+ * Roda ANTES da validação de versão no normalizarPerfil, então perfis v1
+ * exportados/importados continuam funcionando (não lança).
+ */
+export function migrarPerfil(obj) {
+  if (!obj || typeof obj !== 'object') return obj;
+  if (obj.versao === 1) {
+    return {
+      ...obj,
+      versao: 2,
+      campanha: obj.campanha ?? { vencidos: [] },
+    };
+  }
+  return obj;
 }
 
 /**
  * Valida a ESTRUTURA do perfil (JSON importado pode vir de qualquer lugar).
  * Corrige o que dá (campos faltando) e lança no que não dá (versão/moedas).
  */
-function normalizarPerfil(obj) {
-  if (!obj || typeof obj !== 'object') throw new Error('Perfil inválido: não é um objeto.');
+function normalizarPerfil(objBruto) {
+  if (!objBruto || typeof objBruto !== 'object') throw new Error('Perfil inválido: não é um objeto.');
+  const obj = migrarPerfil(objBruto); // v1 → v2 antes de validar a versão
   if (obj.versao !== VERSAO_PERFIL) {
     throw new Error(`Perfil inválido: versão ${obj.versao} não suportada (atual: ${VERSAO_PERFIL}).`);
   }
@@ -59,6 +85,15 @@ function normalizarPerfil(obj) {
     ...obj,
     moedas: Math.floor(moedas),
     estatisticas: { ...base.estatisticas, ...(obj.estatisticas ?? {}) },
+    // F6b: merge profundo (perfil antigo sem `cosmeticos` ganha o default)
+    cosmeticos: {
+      possui: Array.isArray(obj.cosmeticos?.possui) ? obj.cosmeticos.possui : base.cosmeticos.possui,
+      equipado: { ...base.cosmeticos.equipado, ...(obj.cosmeticos?.equipado ?? {}) },
+    },
+    // F6c: merge do progresso da campanha (dedupe + só níveis válidos)
+    campanha: {
+      vencidos: normalizarVencidos(obj.campanha?.vencidos),
+    },
   };
   // slots a mais do que o máximo viram erro silencioso demais: corta no teto
   const total = totalSlots(perfil);
@@ -186,4 +221,139 @@ export function salvarBotEmSlot(perfil, indice, dados) {
     criadoEm: new Date().toISOString(),
   };
   return perfil.slots[indice];
+}
+
+// ---------------------------------------------------------------------------
+// Lojinha (F6b): slots extras + cosméticos. Funções PURAS sobre o perfil
+// (testáveis); a UI (home) só chama e salva. Sem dívida: saldo insuficiente
+// não compra nada.
+// ---------------------------------------------------------------------------
+
+/** Garante o bloco de cosméticos (perfis antigos importados à mão). */
+function garantirCosmeticos(perfil) {
+  if (!perfil.cosmeticos || typeof perfil.cosmeticos !== 'object') {
+    perfil.cosmeticos = { possui: [], equipado: { cor: null, nickCor: null, nickFonte: null, avatar: null } };
+  }
+  if (!Array.isArray(perfil.cosmeticos.possui)) perfil.cosmeticos.possui = [];
+  if (!perfil.cosmeticos.equipado || typeof perfil.cosmeticos.equipado !== 'object') {
+    perfil.cosmeticos.equipado = { cor: null, nickCor: null, nickFonte: null, avatar: null };
+  }
+  return perfil.cosmeticos;
+}
+
+/** Preço do próximo slot extra (6º ao 15º) ou null se já está no teto. */
+export function precoProximoSlot(perfil) {
+  const comprados = perfil.slotsComprados || 0;
+  if (comprados >= ECONOMIA.precosSlotExtra.length) return null;
+  return ECONOMIA.precosSlotExtra[comprados];
+}
+
+/** Compra o próximo slot extra. Mutates o perfil; chame salvarPerfil depois. */
+export function comprarSlotExtra(perfil) {
+  const preco = precoProximoSlot(perfil);
+  if (preco === null) return { ok: false, motivo: 'maximo' };
+  if (!debitarMoedas(perfil, preco)) return { ok: false, motivo: 'saldo', preco };
+  perfil.slotsComprados = (perfil.slotsComprados || 0) + 1;
+  while (perfil.slots.length < totalSlots(perfil)) perfil.slots.push(null);
+  return { ok: true, preco };
+}
+
+/** Item do catálogo pelo id (ou null). */
+export function itemLoja(id) {
+  return LOJA.itens.find((i) => i.id === id) ?? null;
+}
+
+export function possuiCosmetico(perfil, id) {
+  return garantirCosmeticos(perfil).possui.includes(id);
+}
+
+/** Compra um cosmético (uma vez). Não equipa automaticamente. */
+export function comprarCosmetico(perfil, id) {
+  const item = itemLoja(id);
+  if (!item) return { ok: false, motivo: 'inexistente' };
+  const cos = garantirCosmeticos(perfil);
+  if (cos.possui.includes(id)) return { ok: false, motivo: 'repetido' };
+  if (!debitarMoedas(perfil, item.preco)) return { ok: false, motivo: 'saldo', preco: item.preco };
+  cos.possui.push(id);
+  return { ok: true, preco: item.preco };
+}
+
+/** Equipa (ou desequipa com id null) um cosmético que o perfil possui. */
+export function equiparCosmetico(perfil, tipo, id) {
+  const cos = garantirCosmeticos(perfil);
+  if (!(tipo in cos.equipado)) return { ok: false, motivo: 'tipo' };
+  if (id === null || id === undefined) {
+    cos.equipado[tipo] = null;
+    return { ok: true };
+  }
+  const item = itemLoja(id);
+  if (!item || item.tipo !== tipo) return { ok: false, motivo: 'tipo' };
+  if (!cos.possui.includes(id)) return { ok: false, motivo: 'nao-possui' };
+  cos.equipado[tipo] = id;
+  return { ok: true };
+}
+
+/** O item equipado de um tipo (null se nenhum, ou se o id não é mais válido). */
+export function cosmeticoEquipado(perfil, tipo) {
+  const id = garantirCosmeticos(perfil).equipado[tipo];
+  if (!id) return null;
+  const item = itemLoja(id);
+  if (!item || item.tipo !== tipo || !possuiCosmetico(perfil, id)) return null;
+  return item;
+}
+
+// ---------------------------------------------------------------------------
+// Campanha (F6c): escada de NPCs pré-treinados, melhor de 3 por nível,
+// recompensa paga UMA vez por nível. Progresso em perfil.campanha.vencidos.
+// ---------------------------------------------------------------------------
+
+/** Limpa a lista de níveis vencidos: inteiros 1..niveis, sem repetição, ordenados. */
+function normalizarVencidos(bruto) {
+  if (!Array.isArray(bruto)) return [];
+  const vistos = new Set();
+  for (const v of bruto) {
+    const n = Number(v);
+    if (Number.isInteger(n) && n >= 1 && n <= CAMPANHA.niveis) vistos.add(n);
+  }
+  return [...vistos].sort((a, b) => a - b);
+}
+
+function garantirCampanha(perfil) {
+  if (!perfil.campanha || typeof perfil.campanha !== 'object') perfil.campanha = { vencidos: [] };
+  if (!Array.isArray(perfil.campanha.vencidos)) perfil.campanha.vencidos = [];
+  perfil.campanha.vencidos = normalizarVencidos(perfil.campanha.vencidos);
+  return perfil.campanha;
+}
+
+/** Quantos níveis já foram vencidos (o "X/8" da escada). */
+export function progressoCampanha(perfil) {
+  return garantirCampanha(perfil).vencidos.length;
+}
+
+export function nivelVencido(perfil, nivel) {
+  return garantirCampanha(perfil).vencidos.includes(nivel);
+}
+
+/** O primeiro nível ainda não vencido (o clicável); null se zerou a campanha. */
+export function nivelAtualCampanha(perfil) {
+  const vencidos = garantirCampanha(perfil).vencidos;
+  for (let n = 1; n <= CAMPANHA.niveis; n++) if (!vencidos.includes(n)) return n;
+  return null;
+}
+
+/**
+ * Registra a vitória num nível e paga a recompensa UMA vez. Rejogar um nível
+ * já vencido não paga de novo (motivo 'repetido'); nível fora da escada é erro.
+ * @returns {{ok: boolean, recompensa: number, motivo?: string}}
+ */
+export function registrarVitoriaCampanha(perfil, nivel) {
+  if (!Number.isInteger(nivel) || nivel < 1 || nivel > CAMPANHA.niveis) {
+    return { ok: false, recompensa: 0, motivo: 'nivel-invalido' };
+  }
+  const camp = garantirCampanha(perfil);
+  if (camp.vencidos.includes(nivel)) return { ok: false, recompensa: 0, motivo: 'repetido' };
+  camp.vencidos.push(nivel);
+  camp.vencidos = normalizarVencidos(camp.vencidos);
+  creditarMoedas(perfil, CAMPANHA.recompensa);
+  return { ok: true, recompensa: CAMPANHA.recompensa };
 }

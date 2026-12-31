@@ -853,3 +853,74 @@ salvou no slot 1, sem erros de console) e **107/107 testes** (+4 em
 `testes/clonagem.test.js`). Decisões do dono: clonagem direta (não GA guiada),
 slot + download, sem modo "assistir" — só número de precisão. Pendente:
 auditoria visual/humana do dono e, se aprovar, estender a outros modos.
+
+**Lojinha F6b (30/12/2026):** implementada na home (`index.html`, seção
+"Lojinha"), com lógica pura em `src/core/perfil.js` e catálogo `LOJA` em
+`src/config.js`. (1) **Slots 6–15** por `precosSlotExtra` (100→1000, teto 15):
+`comprarSlotExtra` debita, incrementa `slotsComprados` e estende `slots`; sem
+saldo não compra (nunca endivida). (2) **Cosméticos só-código**: recolor do dino
+(tint no sprite via `info.cor`), nick acima do dino com cor+fonte (`desenharNick`
+no render, contorno escuro p/ legir dia e noite), avatar emoji+cor na home.
+"Arte nova" fica para o chat de UI, como manda o plano. Cada item: compra uma
+vez, equipa/desequipa só o que possui; `cosmeticoEquipado` ignora id inválido.
+(3) Perfil ganha `cosmeticos { possui, equipado }` com merge no `normalizarPerfil`
+(perfis antigos importam sem migração manual). O jogo lê o equipado uma vez por
+partida (refresca no restart) — não toca na simulação/fitness. Verificado no
+navegador: comprou slot (5→6, próximo 200) + 4 cosméticos, dino dourado com nick
+"Marking" em fonte pixel, avatar 🦖, tudo persiste ao recarregar. **113/113
+testes** (+6 em `testes/loja.test.js`); paridade de idioma 210/210. Pendente:
+auditoria visual do dono e o visual final da loja no chat de UI/publicação.
+
+**Campanha F6c (31/12/2026):** escada de 8 NPCs + duelo melhor de 3, tudo local.
+- **NPCs:** `genomas/campanha/nivel-1..8.json`, gerados por
+  `tools/gerar_npc_campanha.mjs` (pool = rede aleatória + Legend of Speed
+  degradado em vários sigmas + Legend intacto; mede fitness de corrida em 8
+  seeds, ordena e amostra 8 pontos espaçados). **Decisão registrada:** a
+  medição mostrou que no modo corrida o fitness SATURA (até rede aleatória
+  termina a prova, ~72k), então habilidade sozinha não escala dificuldade; o
+  eixo que separa degraus numa corrida é o **ritmo** → `CAMPANHA.handicapVelocidade`
+  (0.60→1.24) multiplica a velocidade do mundo do BOT por nível (o humano corre
+  com física normal). Genomas ordenados por fitness medido + handicap = escada
+  monotônica.
+- **Duelo:** **bot × bot** (decisão do dono, 31/12): o jogador escolhe qual bot
+  dos seus slots — ou o Legend of Speed da casa — enfrenta o NPC; os dois lados
+  rodam autônomos no motor do VS/corrida (`executorA` dirige o mundo do
+  jogador), rounds auto-avançam após 1,5 s e um ⏩ 8× acelera a espectação.
+  Empate por seed não pontua; se após as 3 ninguém fez 2, leva quem tem mais
+  rounds (igualdade = nível NÃO vencido). **Voltar** cancela sem pagar nem
+  perder. Rounds da campanha **não creditam** a recompensa de corrida por seed
+  (evita farm); só o +20 do nível, **uma vez** (`registrarVitoriaCampanha`).
+- **Perfil:** versão **2** com `migrarPerfil` v1→v2 (acrescenta
+  `campanha.vencidos`); merge/limpeza no `normalizarPerfil` (dedupe, fora da
+  faixa some). Escada na aba `?aba=campanha` (✓/▶/🔒, progresso X/8, nível atual
+  clicável) e card da home sai do "em breve". Placar do duelo desenhado no
+  canvas (nível · round · você×bot).
+- **Verificação:** `node --test` **120/120** (+7 em `testes/campanha.test.js`:
+  migração, recompensa única, nível inválido, limpeza de vencidos, zerar
+  campanha, integridade dos 8 NPCs, handicap crescente); paridade de idioma
+  228/228; navegador: venceu nível 1 (2×0, +20 moedas, escada 1/8, nível 2
+  atual) e desistiu do nível 2 (sem pagar, volta à escada), sem erros de
+  console novos. `tools/publicar.py` inclui os 8 NPCs na `dist/`.
+- **Bug achado e corrigido no caminho:** `camp` estava `const` e o
+  `novoDueloCampanha` (2º duelo no mesmo handle) reatribuía → `TypeError`;
+  virou `let`.
+
+**Legends só em debug + página admin (31/12/2026, decisão do dono):** os
+genomas `legend-of-speed` / `legend-of-beasts` **não vão mais no site final**:
+saíram da allowlist do `tools/publicar.py` (o `dist/` agora tem só os 8 NPCs da
+campanha em `genomas/`) e todos os usos viraram ferramenta de `?debug` —
+(1) o bot padrão do VS passou a ser o **1º bot dos slots do jogador**
+(`resolverGenomaVs`: `?genoma=` > slot > legend só com `?debug`; sem nenhum cai
+no solo com aviso no console); (2) o assist do Legend of Beasts no chefe só
+carrega com `?debug`; (3) a opção "Legend da casa" no seletor da Campanha só
+existe com `?debug` (sem bots próprios o seletor fica desabilitado e o duelo
+mostra o aviso "treine e salve um bot"). O rodapé e o `botPadrao`/link de
+download do legend saíram do HTML/i18n. **Admin:** nova `admin.html` +
+`src/admin.js` (senha de sessão em `sessionStorage`, edita carteira, cosméticos
+da loja, slots de bot, progresso da campanha e export/import do perfil). Ela
+**não é referenciada** por `index.html`/`jogar.html`, então o grafo do
+`publicar.py` a exclui do `dist/` (verificado: `dist/` sem `admin.*` e sem
+`legend-*`); o único link fica na `debug.html` (também não-shippada). Verificado
+no navegador: admin loga e edita (777 moedas, cor-ouro), VS sem bot cai no solo
+sem pedir legend, campanha sem bot trava o seletor. **120/120 testes**, paridade
+244/244.

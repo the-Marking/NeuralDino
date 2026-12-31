@@ -20,6 +20,7 @@ import {
   slotLivre,
   salvarBotEmSlot,
   CHAVE_PERFIL,
+  VERSAO_PERFIL,
 } from '../src/core/perfil.js';
 import { ECONOMIA } from '../src/config.js';
 import { paraJson, deJson } from '../src/core/genoma.js';
@@ -38,7 +39,7 @@ function criarStorageFalso() {
 
 test('perfil novo: 10 moedas, 5 slots vazios, boas-vindas pendentes', () => {
   const perfil = criarPerfilNovo();
-  assert.equal(perfil.versao, 1);
+  assert.equal(perfil.versao, VERSAO_PERFIL);
   assert.equal(perfil.moedas, ECONOMIA.moedasIniciais);
   assert.equal(perfil.slots.length, ECONOMIA.slotsIniciais);
   assert.ok(perfil.slots.every((s) => s === null), 'todos os slots nascem vazios');

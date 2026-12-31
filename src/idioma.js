@@ -18,6 +18,40 @@ const TEXTOS = {
     abaVs: 'Você × Bot',
     abaChefe: 'Chefão',
     abaTreino: 'Treino ao vivo',
+    abaCampanha: 'Campanha',
+    // cabeçalho novo (31/12/2026): switch Solo/Com bots + abas agrupadas
+    abaClassico: 'Clássico',
+    abaPxB: 'P×B',
+    abaTreinoCurto: 'Treinamento',
+    abaDuelos: 'Duelos',
+    abaDuelosTitulo: 'Duelos online chegam na F7 (servidor + ranking)',
+    grupoSolo: 'Solo',
+    grupoBots: 'Com bots',
+    grupoModosRotulo: 'Agrupar modos: solo ou com bots',
+    idiomaRotulo: 'Idioma',
+    perfilAtalho: 'Meu perfil (na página inicial)',
+    campanhaSecao: 'Campanha',
+    campanhaTitulo: 'Campanha — escalada de bots',
+    campanhaDesc: 'Enfrente bots pré-treinados em dificuldade crescente. Cada nível é um duelo melhor de 3 seeds aleatórias; vencer paga +20 moedas (uma vez por nível). Perder ou desistir volta pra escada sem pagar nada.',
+    campanhaNivel: 'Nível',
+    campanhaAtual: 'atual',
+    campanhaProgresso: 'Progresso',
+    campanhaRound: 'Round',
+    campanhaPlacar: 'Placar',
+    campanhaVitoria: 'Nível {n} vencido! +20 moedas.',
+    campanhaDerrota: 'O bot levou o nível {n}. Tente de novo.',
+    campanhaDesistir: 'Desistir do duelo',
+    campanhaVoltar: 'Voltar à escada',
+    campanhaEscolhaBot: 'Seu bot no duelo',
+    campanhaCasaBot: 'Legend of Speed (da casa)',
+    campanhaSemBot: 'Nenhum bot nos slots — treine e salve um bot na aba Treino ao vivo para duelar.',
+    campanhaFf: '⏩ 8×',
+    campanhaProximoRound: 'próximo round em instantes…',
+    campanhaCancelado: 'Duelo cancelado — nada foi pago ou perdido.',
+    campanhaVencido: '✓ vencido',
+    campanhaTravado: 'travado',
+    campanhaClique: 'clique para duelar',
+    campanhaCompleta: 'Campanha zerada! Todos os níveis vencidos.',
     trocarIdioma: 'Trocar idioma',
     secaoJogo: 'Jogo',
     secaoTreino: 'Treino ao vivo',
@@ -70,7 +104,7 @@ const TEXTOS = {
     canvasGrafico: 'Gráfico de aptidão',
     canvasRede: 'Rede neural',
     cartaoTreinoHtml: 'Cada cor é um indivíduo da população; o triângulo dourado marca o líder. Os obstáculos são idênticos para todos — comparação justa, mesma seed. Aperte <kbd>Espaço</kbd> para pausar. O <b>Turbo</b> pula o desenho e treina no máximo que o navegador aguentar.',
-    rodapeHtml: 'Bot padrão: <a href="genomas/legend-of-speed.json" download>Legend of Speed (JSON)</a> ·\n      curso fixo: <a href="jogar.html?vs&amp;seed=7">corrida com seed 7</a> ·\n      genoma próprio: <code>?vs&amp;genoma=caminho.json</code>',
+    rodapeHtml: 'Curso fixo: <a href="jogar.html?vs&amp;seed=7">corrida com seed 7</a> ·\n      genoma próprio: <code>?vs&amp;genoma=caminho.json</code> ·\n      seu bot de corrida: salve um na aba Treino ao vivo',
     // textos gerados em JS (jogo / treino-ui / painel / render)
     cicloDia: 'dia',
     cicloNoite: 'NOITE',
@@ -144,10 +178,31 @@ const TEXTOS = {
     professorAcao: 'Ação',
     ajudaProfessor: 'Você joga 5 partidas clássicas neste canvas; cada tick grava os 7 sensores da IA e a sua ação. A mesma rede 7→8→3 é treinada por imitação (backprop) e vira um bot normal, que dá para salvar num slot ou baixar. As 300 moedas são cobradas uma vez pelo lote.',
     ajudaTurbo: 'Pula o desenho e roda o máximo de ticks de simulação por frame que o navegador aguentar (orçamento de tempo em vez de teto de passos). Use para queimar gerações rápido; o gráfico continua atualizando.',
+    // F6b lojinha
+    lojaSecao: 'Loja',
+    lojaBotao: '🛒 Loja',
+    lojaVoltar: '← Voltar para a home',
+    lojaTitulo: 'Lojinha — slots e cosméticos',
+    lojaSlotsTitulo: 'Slots extras de bot',
+    lojaComprarSlot: 'Comprar próximo slot',
+    lojaSlotsRotulo: 'Slots',
+    lojaProximoSlot: 'próximo slot',
+    lojaSlotMaximo: 'você já tem os 15 slots',
+    lojaSlotComprado: 'Slot comprado!',
+    lojaGrupoCor: 'Recolor do dino',
+    lojaGrupoNickCor: 'Cor do nick',
+    lojaGrupoNickFonte: 'Fonte do nick',
+    lojaGrupoAvatar: 'Avatar',
+    lojaEquipar: 'Equipar',
+    lojaEquipado: '✓ Equipado',
+    lojaSemSaldo: 'Moedas insuficientes.',
+    lojaComprado: 'Comprado! Clique de novo para equipar.',
+    lojaRemovido: 'Cosmético removido (voltou ao padrão).',
+    lojaEquipadoAviso: 'Cosmético equipado.',
+    lojaErro: 'Não foi possível comprar este item.',
     // F6a: economia (carteira, treino pago, slots)
     rotCarteira: 'Carteira',
     rotBotCorrida: 'Bot da corrida',
-    botPadrao: 'Legend of Speed (padrão)',
     slotRotulo: 'Slot',
     setupTreinoTitulo: 'Treino pago — 1 moeda por geração',
     rotOrigem: 'População inicial',
@@ -183,7 +238,7 @@ const TEXTOS = {
     cardChefeDesc: 'Um sapo gigante atrás de você. Arremesse objetos nele antes que ele devore você.',
     cardTreinoDesc: 'Veja a evolução ao vivo (1 moeda por geração; comece com 5 gerações grátis).',
     emBreve: 'em breve',
-    cardCampanhaDesc: 'Enfrente NPCs pré-treinados em dificuldade crescente. (F6c)',
+    cardCampanhaDesc: 'Escale 8 NPCs pré-treinados em duelos melhor de 3; cada nível paga +20 moedas uma vez.',
     cardDueloDesc: 'Desafie um amigo por link, melhor de 3, com pontuação permanente. (F7)',
     comoFuncionaTitulo: 'Como funciona',
     passo1Titulo: '1 · Sensores',
@@ -216,6 +271,40 @@ const TEXTOS = {
     abaVs: 'You × Bot',
     abaChefe: 'Boss',
     abaTreino: 'Live training',
+    abaCampanha: 'Campaign',
+    // new header (31/12/2026): Solo/Bots switch + grouped tabs
+    abaClassico: 'Classic',
+    abaPxB: 'P×B',
+    abaTreinoCurto: 'Training',
+    abaDuelos: 'Duels',
+    abaDuelosTitulo: 'Online duels arrive in F7 (server + ranking)',
+    grupoSolo: 'Solo',
+    grupoBots: 'With bots',
+    grupoModosRotulo: 'Group modes: solo or with bots',
+    idiomaRotulo: 'Language',
+    perfilAtalho: 'My profile (home page)',
+    campanhaSecao: 'Campaign',
+    campanhaTitulo: 'Campaign — bot ladder',
+    campanhaDesc: 'Face pre-trained bots in rising difficulty. Each level is a best-of-3 duel on random seeds; winning pays +20 coins (once per level). Losing or giving up returns you to the ladder with no payout.',
+    campanhaNivel: 'Level',
+    campanhaAtual: 'current',
+    campanhaProgresso: 'Progress',
+    campanhaRound: 'Round',
+    campanhaPlacar: 'Score',
+    campanhaVitoria: 'Level {n} cleared! +20 coins.',
+    campanhaDerrota: 'The bot took level {n}. Try again.',
+    campanhaDesistir: 'Give up duel',
+    campanhaVoltar: 'Back to ladder',
+    campanhaEscolhaBot: 'Your bot for the duel',
+    campanhaCasaBot: 'Legend of Speed (house bot)',
+    campanhaSemBot: 'No bots in your slots — train and save one in the Live training tab to duel.',
+    campanhaFf: '⏩ 8×',
+    campanhaProximoRound: 'next round shortly…',
+    campanhaCancelado: 'Duel cancelled — nothing paid or lost.',
+    campanhaVencido: '✓ cleared',
+    campanhaTravado: 'locked',
+    campanhaClique: 'click to duel',
+    campanhaCompleta: 'Campaign complete! Every level cleared.',
     trocarIdioma: 'Switch language',
     secaoJogo: 'Game',
     secaoTreino: 'Live training',
@@ -268,7 +357,7 @@ const TEXTOS = {
     canvasGrafico: 'Fitness chart',
     canvasRede: 'Neural network',
     cartaoTreinoHtml: 'Each color is one individual in the population; the golden triangle marks the leader. Obstacles are identical for everyone — a fair comparison, same seed. Press <kbd>Space</kbd> to pause. <b>Turbo</b> skips drawing and trains as fast as the browser can go.',
-    rodapeHtml: 'Default bot: <a href="genomas/legend-of-speed.json" download>Legend of Speed (JSON)</a> ·\n      fixed course: <a href="jogar.html?vs&amp;seed=7">race with seed 7</a> ·\n      your own genome: <code>?vs&amp;genoma=path.json</code>',
+    rodapeHtml: 'Fixed course: <a href="jogar.html?vs&amp;seed=7">race with seed 7</a> ·\n      your own genome: <code>?vs&amp;genoma=path.json</code> ·\n      your racing bot: save one from the Live training tab',
     cicloDia: 'day',
     cicloNoite: 'NIGHT',
     saindoCaverna: 'exiting',
@@ -341,10 +430,31 @@ const TEXTOS = {
     professorAcao: 'Action',
     ajudaProfessor: 'You play 5 classic matches on this canvas; every tick records the AI\'s 7 sensors plus your action. The same 7→8→3 network is then trained by imitation (backprop) and becomes a normal bot you can save to a slot or download. 300 coins are charged once for the whole batch.',
     ajudaTurbo: 'Skips drawing and runs as many simulation ticks per frame as the browser allows (time budget instead of a step cap). Use it to burn through generations fast; the chart keeps updating.',
+    // F6b shop
+    lojaSecao: 'Shop',
+    lojaBotao: '🛒 Shop',
+    lojaVoltar: '← Back to home',
+    lojaTitulo: 'Shop — slots and cosmetics',
+    lojaSlotsTitulo: 'Extra bot slots',
+    lojaComprarSlot: 'Buy next slot',
+    lojaSlotsRotulo: 'Slots',
+    lojaProximoSlot: 'next slot',
+    lojaSlotMaximo: 'you already have all 15 slots',
+    lojaSlotComprado: 'Slot purchased!',
+    lojaGrupoCor: 'Dino recolor',
+    lojaGrupoNickCor: 'Nick color',
+    lojaGrupoNickFonte: 'Nick font',
+    lojaGrupoAvatar: 'Avatar',
+    lojaEquipar: 'Equip',
+    lojaEquipado: '✓ Equipped',
+    lojaSemSaldo: 'Not enough coins.',
+    lojaComprado: 'Purchased! Click again to equip.',
+    lojaRemovido: 'Cosmetic removed (back to default).',
+    lojaEquipadoAviso: 'Cosmetic equipped.',
+    lojaErro: 'Could not buy this item.',
     // F6a: economy (wallet, paid training, slots)
     rotCarteira: 'Wallet',
     rotBotCorrida: 'Racing bot',
-    botPadrao: 'Legend of Speed (default)',
     slotRotulo: 'Slot',
     setupTreinoTitulo: 'Paid training — 1 coin per generation',
     rotOrigem: 'Starting population',
@@ -380,7 +490,7 @@ const TEXTOS = {
     cardChefeDesc: 'A giant frog is right behind you. Hurl objects at it before it devours you.',
     cardTreinoDesc: 'Watch evolution live (1 coin per generation; start with 5 free generations).',
     emBreve: 'coming soon',
-    cardCampanhaDesc: 'Face pre-trained NPCs in rising difficulty. (F6c)',
+    cardCampanhaDesc: 'Climb 8 pre-trained NPCs in best-of-3 duels; each level pays +20 coins once.',
     cardDueloDesc: 'Challenge a friend by link, best of 3, permanent score. (F7)',
     comoFuncionaTitulo: 'How it works',
     passo1Titulo: '1 · Sensors',
@@ -470,5 +580,48 @@ export function instalarBotaoIdioma() {
   botao.addEventListener('click', () => {
     definirIdioma(idiomaAtual() === 'pt' ? 'en' : 'pt');
     window.location.reload();
+  });
+}
+
+/**
+ * Liga o DROPDOWN de idiomas do cabeçalho novo (jogar.html, 31/12/2026):
+ * gatilho #botao-idioma-menu + menu #menu-idioma com opções
+ * [data-idioma-opcao="pt|en"]. A escolha grava a preferência e recarrega
+ * (mesmo contrato do botão simples da home). Fecha em clique fora ou Esc.
+ */
+export function instalarMenuIdioma() {
+  if (typeof document === 'undefined') return;
+  const gatilho = document.getElementById('botao-idioma-menu');
+  const menu = document.getElementById('menu-idioma');
+  if (!gatilho || !menu) return;
+
+  const codigo = document.getElementById('idioma-codigo');
+  if (codigo) codigo.textContent = idiomaAtual().toUpperCase();
+
+  const abrir = (aberto) => {
+    menu.hidden = !aberto;
+    gatilho.setAttribute('aria-expanded', String(aberto));
+  };
+
+  gatilho.addEventListener('click', (e) => {
+    e.stopPropagation();
+    abrir(menu.hidden);
+  });
+
+  menu.addEventListener('click', (e) => {
+    const opcao = e.target.closest('[data-idioma-opcao]');
+    if (!opcao) return;
+    definirIdioma(opcao.dataset.idiomaOpcao);
+    window.location.reload();
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!menu.hidden && !menu.contains(e.target) && e.target !== gatilho) abrir(false);
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !menu.hidden) {
+      abrir(false);
+      gatilho.focus();
+    }
   });
 }

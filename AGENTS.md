@@ -75,6 +75,8 @@ python servir.py           # servidor sem cache → http://localhost:8000
 | `src/main-debug.js` | Entrada da tela de debug (liga os controles aos handles) |
 | `tools/publicar.py` | Monta `dist/` por allowlist para publicar (F5; `dist/` é gerada, não versionada) |
 | `tools/gerar_gif_vs.py` | Remonta o GIF da corrida do README (script extraído das sessões antigas) |
+| `tools/gerar_npc_campanha.mjs` | Gera/calibra os 8 NPCs da Campanha (F6c) por fitness medido |
+| `genomas/campanha/nivel-N.json` | NPCs da escada da Campanha (F6c), dificuldade crescente |
 | `CONVERSAS.md` | Resumo das conversas/sessões antigas — **editar ao trocar de máquina** com este projeto |
 | `testes/` | `node --test` — determinismo, física, rede, genética, motor |
 

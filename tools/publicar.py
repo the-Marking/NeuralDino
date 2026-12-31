@@ -4,7 +4,7 @@
 Uso:  python tools/publicar.py     (na raiz do projeto)
 
 Copia só o que o navegador carrega de verdade:
-  - index.html (home, F6d) / jogar.html (casca do jogo) / treino.html
+  - index.html (home, F6d) / jogar.html (casca do jogo) / treino.html / loja.html (F6b)
   - o grafo de módulos JS alcançável a partir dos <script> dessas páginas
     (imports estáticos e dinâmicos relativos são seguidos automaticamente)
   - fonte, favicon e os sprites referenciados em src/config.js (ASSETS)
@@ -39,6 +39,7 @@ ARQUIVOS_FIXOS = [
     "index.html",
     "jogar.html",
     "treino.html",
+    "loja.html",
     "assets/fonts/press-start-2p.woff2",
     "assets/favicon.svg",
     "assets/sprites 1_0/Cenario.png",
@@ -65,8 +66,10 @@ ARQUIVOS_FIXOS = [
         "vitoria", "escudo", "escudo-pop", "ima", "arremesso", "dano-chefe",
         "devorar", "clique",
     )],
-    "genomas/legend-of-speed.json",
-    "genomas/legend-of-beasts.json",
+    # NPCs da Campanha (F6c): o duelo baixa genomas/campanha/nivel-N.json
+    *[f"genomas/campanha/nivel-{n}.json" for n in range(1, 9)],
+    # NOTA: os Legends (legend-of-speed/beasts/distance) NÃO vão no dist —
+    # são ferramenta de debug (?debug) e troféus de treino, não do site final.
 ]
 
 # <script type="module" src="..."> dos HTMLs publicados (ponto de partida do grafo)
@@ -101,7 +104,7 @@ def main():
     if DIST.resolve() != (RAIZ / "dist").resolve():
         raise SystemExit("ERRO: destino inesperado, abortando por segurança.")
 
-    js = grafo_js(["index.html", "jogar.html", "treino.html"])
+    js = grafo_js(["index.html", "jogar.html", "treino.html", "loja.html"])
     relativos = [str(p.relative_to(RAIZ)).replace("\\", "/") for p in js]
     todos = ARQUIVOS_FIXOS + relativos
 
@@ -136,6 +139,7 @@ def main():
         "/index.html\n  Cache-Control: public, max-age=0, must-revalidate\n"
         "/jogar.html\n  Cache-Control: public, max-age=0, must-revalidate\n"
         "/treino.html\n  Cache-Control: public, max-age=0, must-revalidate\n"
+        "/loja.html\n  Cache-Control: public, max-age=0, must-revalidate\n"
         "/src/*\n  Cache-Control: public, max-age=3600\n"
         "/assets/*\n  Cache-Control: public, max-age=3600\n",
         encoding="utf-8",

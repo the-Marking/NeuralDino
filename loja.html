@@ -1,0 +1,161 @@
+<!doctype html>
+<!-- loja.html = LOJINHA (F6b), página própria separada da home a pedido do
+     dono (30/12/2026). O atalho fica no topo da home, ao lado da carteira
+     (#botao-loja em index.html). Lógica em src/loja.js. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#10131c" />
+    <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+    <title>Dino IA — Shop</title>
+    <style>
+      @font-face {
+        font-family: 'Press Start 2P';
+        src: url('assets/fonts/press-start-2p.woff2') format('woff2');
+        font-weight: 400;
+        font-display: swap;
+      }
+      :root {
+        color-scheme: dark;
+        --fundo: #10131c;
+        --painel: #171c2b;
+        --painel-claro: #1e2538;
+        --borda: #303a55;
+        --tinta: #e9ecf5;
+        --tinta-suave: #a7b0c8;
+        --ouro: #f2c94c;
+        --pixel: 'Press Start 2P', ui-monospace, Consolas, monospace;
+        --texto: system-ui, 'Segoe UI', Roboto, sans-serif;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: var(--texto);
+        background:
+          radial-gradient(1100px 500px at 50% -120px, #232c47 0%, transparent 60%),
+          var(--fundo);
+        color: var(--tinta);
+        padding:
+          calc(20px + env(safe-area-inset-top, 0px))
+          calc(14px + env(safe-area-inset-right, 0px))
+          calc(36px + env(safe-area-inset-bottom, 0px))
+          calc(14px + env(safe-area-inset-left, 0px));
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 18px;
+      }
+      :focus-visible { outline: 3px solid var(--ouro); outline-offset: 2px; }
+      main { width: min(94vw, 1100px); display: grid; gap: 22px; }
+
+      /* ---------- topo (mesma linguagem da home) ---------- */
+      .topo {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px 24px;
+        width: min(94vw, 1100px);
+      }
+      .topo h1 {
+        font-family: var(--pixel);
+        font-size: clamp(18px, 3vw, 26px);
+        margin: 0;
+        letter-spacing: .02em;
+        text-shadow: 3px 3px 0 #000;
+      }
+      .topo h1 a { color: var(--tinta); text-decoration: none; }
+      .topo h1 .ouro { color: var(--ouro); }
+      .acoes-topo { display: flex; gap: 8px; align-items: center; }
+      .carteira-chip {
+        font-family: var(--pixel);
+        font-size: 11px;
+        color: var(--ouro);
+        background: var(--painel);
+        border: 2px solid var(--borda);
+        border-radius: 8px;
+        padding: 12px 16px;
+        min-height: 48px;
+        display: inline-flex;
+        align-items: center;
+      }
+
+      /* ---------- botões (mesma linguagem da home) ---------- */
+      button, .btn {
+        font: inherit;
+        font-size: 13px;
+        min-height: 44px;
+        padding: 10px 16px;
+        border-radius: 8px;
+        border: 2px solid var(--borda);
+        background: var(--painel);
+        color: var(--tinta);
+        cursor: pointer;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+      }
+      button:hover, .btn:hover { background: var(--painel-claro); }
+      button:disabled { opacity: .5; cursor: default; }
+
+      .secao h2 {
+        font-family: var(--pixel);
+        font-size: 13px;
+        font-weight: 400;
+        margin: 0 0 12px;
+        line-height: 1.5;
+      }
+      .perfil-stats { margin: 0; color: var(--tinta-suave); font-size: 12px; }
+
+      /* Lojinha (F6b): grupos de cosméticos em grade de fichas clicáveis */
+      .loja-bloco h3 { font-size: 13px; margin: 0 0 6px; color: var(--tinta-suave); }
+      .loja-cosmeticos { display: grid; gap: 14px; margin-top: 14px; }
+      .loja-grupo h3 { font-size: 13px; margin: 0 0 6px; color: var(--tinta-suave); }
+      .loja-itens { display: flex; flex-wrap: wrap; gap: 8px; }
+      .loja-item {
+        display: inline-flex; align-items: center; gap: 8px;
+        min-height: 40px; padding: 6px 10px; font-size: 13px;
+        border: 2px solid var(--borda); border-radius: 8px;
+        background: var(--painel); color: var(--tinta); cursor: pointer;
+      }
+      .loja-item:hover { background: var(--painel-claro); }
+      .loja-item.equipado { border-color: var(--ouro); color: var(--ouro); }
+      .loja-swatch { width: 18px; height: 18px; border-radius: 4px; border: 1px solid var(--borda); flex: none; }
+      .loja-emoji { font-size: 18px; line-height: 1; }
+      [hidden] { display: none !important; }
+    </style>
+  </head>
+  <body>
+    <header class="topo">
+      <h1><a href="index.html">DINO <span class="ouro">IA</span></a></h1>
+      <div class="acoes-topo">
+        <span class="carteira-chip" title="Wallet">🪙 <span id="home-carteira">0</span></span>
+        <button type="button" id="botao-idioma" data-i18n-aria="trocarIdioma">English</button>
+      </div>
+    </header>
+
+    <main>
+      <section aria-label="Shop">
+        <a class="btn" href="index.html" data-i18n="lojaVoltar">← Back to home</a>
+      </section>
+
+      <!-- ===== LOJINHA (F6b): slots extras + cosméticos ===== -->
+      <section class="secao" id="loja" aria-label="Shop" data-i18n-aria="lojaSecao">
+        <h2 data-i18n="lojaTitulo">Shop</h2>
+        <div class="loja-bloco">
+          <h3 data-i18n="lojaSlotsTitulo">Extra bot slots</h3>
+          <p id="loja-slots-info" class="perfil-stats"></p>
+          <button type="button" id="loja-comprar-slot" data-i18n="lojaComprarSlot">Buy next slot</button>
+        </div>
+        <div id="loja-cosmeticos" class="loja-cosmeticos"></div>
+        <p id="loja-aviso" class="perfil-stats" hidden></p>
+      </section>
+    </main>
+
+    <script type="module" src="src/loja.js"></script>
+  </body>
+</html>

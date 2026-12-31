@@ -55,15 +55,121 @@
         outline-offset: 2px;
       }
 
-      /* ---------- topo + abas (uma linha só: título de um lado, abas do outro) ---------- */
+      /* ---------- topo (linha de controles) + abas agrupadas ----------
+         Novo desenho (31/12/2026, sketch do dono): logo à esquerda; switch
+         Solo/Com bots + idioma dropdown + moedas + perfil à direita; as abas
+         do grupo ativo vêm logo abaixo, acima do canvas. */
       .topo {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        width: min(94vw, 1320px);
+      }
+      .topo-linha {
         display: flex;
         flex-wrap: wrap;
         align-items: center;
         justify-content: space-between;
-        gap: 10px 24px;
-        width: min(94vw, 1320px);
+        gap: 10px 16px;
       }
+      .topo-controles { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+      /* switch segmentado Solo / Com bots (cara de toggle, acessível por botão) */
+      .switch-grupos {
+        display: inline-flex;
+        gap: 2px;
+        padding: 3px;
+        background: var(--painel);
+        border: 2px solid var(--borda);
+        border-radius: 999px;
+      }
+      .switch-opcao {
+        min-height: 38px;
+        padding: 6px 14px;
+        border: 0;
+        border-radius: 999px;
+        background: transparent;
+        color: var(--tinta-suave);
+        font-family: var(--pixel);
+        font-size: 10px;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        cursor: pointer;
+      }
+      .switch-opcao:hover { background: var(--painel-claro); color: var(--tinta); }
+      .switch-opcao[aria-pressed='true'] {
+        background: var(--ouro);
+        color: #16130a;
+        box-shadow: 2px 2px 0 #000;
+      }
+
+      /* dropdown de idiomas */
+      .idioma-wrap { position: relative; }
+      .chip-icone {
+        font-family: var(--pixel);
+        font-size: 10px;
+        color: var(--tinta);
+        background: var(--painel);
+        border: 2px solid var(--borda);
+        border-radius: 8px;
+        min-height: 44px;
+        padding: 8px 12px;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        cursor: pointer;
+      }
+      .chip-icone:hover { background: var(--painel-claro); }
+      .chip-icone .caret { font-size: 9px; color: var(--tinta-suave); }
+      .menu-idioma {
+        position: absolute;
+        right: 0;
+        top: calc(100% + 6px);
+        z-index: 40;
+        display: grid;
+        gap: 4px;
+        min-width: 156px;
+        padding: 6px;
+        background: var(--painel);
+        border: 2px solid var(--borda);
+        border-radius: 8px;
+        box-shadow: 6px 6px 0 rgba(0, 0, 0, .45);
+      }
+      .menu-idioma button {
+        width: 100%;
+        min-height: 40px;
+        justify-content: flex-start;
+        text-align: left;
+        font-size: 13px;
+        padding: 8px 12px;
+        border: 0;
+        border-radius: 6px;
+        background: transparent;
+        color: var(--tinta);
+        cursor: pointer;
+      }
+      .menu-idioma button:hover { background: var(--painel-claro); }
+
+      /* chips de moeda (atalho da loja) e perfil (atalho da home) */
+      .chip-moeda, .chip-perfil {
+        font-family: var(--pixel);
+        font-size: 11px;
+        color: var(--ouro);
+        background: var(--painel);
+        border: 2px solid var(--borda);
+        border-radius: 8px;
+        min-height: 44px;
+        padding: 8px 12px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        text-decoration: none;
+        cursor: pointer;
+      }
+      .chip-moeda:hover, .chip-perfil:hover { background: var(--painel-claro); border-color: var(--ouro); }
+      .chip-perfil { width: 44px; padding: 0; color: #fff; font-size: 15px; overflow: hidden; }
       .topo h1 {
         font-family: var(--pixel);
         font-size: clamp(18px, 3vw, 26px);
@@ -80,7 +186,7 @@
         display: flex;
         flex-wrap: wrap;
         gap: 8px;
-        justify-content: center;
+        justify-content: flex-start;
       }
       .abas a, .abas button {
         font-family: var(--pixel);
@@ -104,6 +210,22 @@
         background: var(--ouro);
         border-color: var(--ouro);
         box-shadow: 4px 4px 0 #000;
+      }
+      /* aba ainda não implementada (Duelos = F7): mesma linguagem, tracejada */
+      .abas .aba-bloqueada {
+        font-family: var(--pixel);
+        font-size: 11px;
+        line-height: 1.4;
+        color: var(--tinta-suave);
+        background: transparent;
+        border: 2px dashed var(--borda);
+        border-radius: 8px;
+        padding: 12px 16px;
+        min-height: 48px;
+        display: inline-flex;
+        align-items: center;
+        opacity: .6;
+        cursor: not-allowed;
       }
       @media (prefers-reduced-motion: reduce) {
         .abas a { transition: none; }
@@ -278,7 +400,7 @@
           overscroll-behavior-x: contain;
         }
         .abas::-webkit-scrollbar { display: none; }
-        .abas a, .abas button {
+        .abas a, .abas button, .abas .aba-bloqueada {
           flex: 0 0 auto;
           white-space: nowrap;
           padding: 8px 12px;
@@ -290,6 +412,14 @@
         /* retrato estreito: some o subtítulo e o topo aperta (canvas maior) */
         .topo p { display: none; }
         .topo h1 { margin: 0; }
+        /* controles do cabeçalho compactos p/ caber tudo numa fileira no Redmi/iPhone */
+        .topo-linha { gap: 8px; }
+        .topo-controles { gap: 6px; flex-wrap: nowrap; }
+        .switch-grupos { padding: 2px; }
+        .switch-opcao { min-height: 38px; padding: 6px 8px; gap: 4px; font-size: 9px; }
+        .chip-icone { min-height: 38px; padding: 6px 8px; gap: 4px; font-size: 9px; }
+        .chip-moeda { min-height: 38px; padding: 6px 8px; gap: 4px; font-size: 10px; }
+        .chip-perfil { width: 38px; min-height: 38px; font-size: 13px; }
         /* botões de toque menores em retrato (pedido do dono) */
         .toque button { min-height: 54px; font-size: 12px; }
         /* canvas do JOGO na proporção do sketch do dono (~2:1 = o mundo
@@ -397,6 +527,11 @@
       body[data-controles='gestual'] .toque-botoes { display: none !important; }
       .linha-controles { display: none; justify-content: flex-end; margin-top: 8px; }
       @media (pointer: coarse) { .linha-controles { display: flex; } }
+      /* barra do duelo da campanha: só aparece durante um duelo (data-campanha) */
+      .campanha-barra { display: none; }
+      body[data-campanha='1'] .campanha-barra { display: flex; }
+      .campanha-bot { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--tinta-suave); margin-top: 12px; max-width: 320px; }
+      .campanha-bot select { min-height: 38px; font: inherit; font-size: 13px; color: var(--tinta); background: var(--painel-claro); border: 1px solid var(--borda); border-radius: 6px; padding: 4px 8px; }
       .linha-som { display: flex; justify-content: flex-end; margin-top: 8px; }
       .botao-som { min-height: 40px; padding: 8px 12px; font-size: 16px; }
       .alternar-controles { min-height: 40px; padding: 8px 12px; font-size: 12px; }
@@ -504,6 +639,16 @@
       .setup-resumo { margin: 10px 0 0; font-size: 13px; color: var(--ouro); }
       #treino-resumo.sem-saldo { color: var(--perigo); }
 
+      /* Campanha (F6c): esqueleto — escada de níveis (o duelo é do chat do modo) */
+      .campanha-niveis { list-style: none; margin: 12px 0; padding: 0; display: grid; gap: 8px; max-width: 560px; }
+      .campanha-nivel {
+        display: flex; justify-content: space-between; gap: 12px;
+        padding: 10px 14px; border: 1px solid var(--borda); border-radius: 8px;
+        background: var(--painel); color: var(--tinta-suave); font-size: 13px;
+      }
+      .campanha-nivel.atual { border-color: var(--ouro); color: var(--tinta); }
+      .campanha-progresso { color: var(--tinta-suave); font-size: 13px; }
+
       .paineis { display: flex; flex-wrap: wrap; gap: 14px; }
       .paineis section {
         flex: 1 1 480px;
@@ -529,17 +674,52 @@
   </head>
   <body data-modo="solo">
     <header class="topo">
-      <div class="marca">
-        <h1><a class="logo-link" href="index.html" title="Início" data-i18n-title="abaInicio">DINO <span class="ouro">IA</span></a></h1>
-        <p data-i18n="tagline">A neural network that taught itself to play the dinosaur game —
-        play it yourself, challenge the golden bot, or watch evolution live.</p>
+      <div class="topo-linha">
+        <div class="marca">
+          <h1><a class="logo-link" href="index.html" title="Início" data-i18n-title="abaInicio">DINO <span class="ouro">IA</span></a></h1>
+        </div>
+        <div class="topo-controles">
+          <!-- switch de agrupamento: Solo (clássico/P×B/chefão) × Com bots
+               (treinamento/campanha/duelos); a troca navega para a 1ª aba -->
+          <div class="switch-grupos" role="group" data-i18n-aria="grupoModosRotulo">
+            <button type="button" class="switch-opcao" id="grupo-solo" data-grupo="solo" aria-pressed="true">
+              <span aria-hidden="true">🎮</span><span data-i18n="grupoSolo">Solo</span>
+            </button>
+            <button type="button" class="switch-opcao" id="grupo-bots" data-grupo="bots" aria-pressed="false">
+              <span aria-hidden="true">🤖</span><span data-i18n="grupoBots">With bots</span>
+            </button>
+          </div>
+          <!-- idioma em dropdown (PT/EN); a escolha recarrega a página -->
+          <div class="idioma-wrap">
+            <button type="button" class="chip-icone" id="botao-idioma-menu"
+                    aria-haspopup="true" aria-expanded="false" data-i18n-aria="idiomaRotulo">
+              🌐 <span id="idioma-codigo">PT</span> <span class="caret" aria-hidden="true">▾</span>
+            </button>
+            <div class="menu-idioma" id="menu-idioma" role="menu" hidden>
+              <button type="button" role="menuitem" data-idioma-opcao="pt">Português</button>
+              <button type="button" role="menuitem" data-idioma-opcao="en">English</button>
+            </div>
+          </div>
+          <!-- moedas: atalho da loja (página própria); perfil: atalho da home -->
+          <a class="chip-moeda" id="atalho-carteira" href="loja.html" data-i18n-title="lojaSecao" title="Loja">🪙 <span id="topo-carteira">0</span></a>
+          <a class="chip-perfil" id="topo-perfil" href="index.html#perfil"
+             data-i18n-title="perfilAtalho" data-i18n-aria="perfilAtalho" aria-label="Perfil">?</a>
+        </div>
       </div>
-      <nav class="abas" aria-label="Dino IA modes" data-i18n-aria="navModos">
-        <a href="jogar.html" data-aba="solo" data-i18n="abaJogar">Play</a>
-        <a href="jogar.html?vs" data-aba="vs" data-i18n="abaVs">You × Bot</a>
+
+      <!-- grupo SOLO: modos em que o humano joga (P×B ainda é partida do dono) -->
+      <nav class="abas" id="abas-solo" aria-label="Dino IA modes" data-i18n-aria="navModos">
+        <a href="jogar.html" data-aba="solo" data-i18n="abaClassico">Classic</a>
+        <a href="jogar.html?vs" data-aba="vs" data-i18n="abaPxB">P×B</a>
         <a href="jogar.html?chefe" data-aba="chefe" data-i18n="abaChefe">Boss</a>
-        <a href="jogar.html?aba=treino" data-aba="treino" data-i18n="abaTreino">Live training</a>
-        <button type="button" id="botao-idioma" data-i18n-aria="trocarIdioma">English</button>
+      </nav>
+
+      <!-- grupo COM BOTS: treino/evolução, campanha e (F7) duelos online -->
+      <nav class="abas" id="abas-bots" aria-label="Dino IA modes" data-i18n-aria="navModos" hidden>
+        <a href="jogar.html?aba=treino" data-aba="treino" data-i18n="abaTreinoCurto">Training</a>
+        <a href="jogar.html?aba=campanha" data-aba="campanha" data-i18n="abaCampanha">Campaign</a>
+        <span class="aba-bloqueada" data-aba="duelos" aria-disabled="true"
+              data-i18n="abaDuelos" data-i18n-title="abaDuelosTitulo" title="Online duels arrive in F7">Duels</span>
       </nav>
     </header>
 
@@ -569,9 +749,7 @@
               <h2 class="so-solo" data-i18n="tempoCorrida">Race time</h2>
               <label class="seletor-bot">
                 <span data-i18n="rotBotCorrida">Racing bot</span>
-                <select id="seletor-bot">
-                  <option value="padrao" selected data-i18n="botPadrao">Legend of Speed (default)</option>
-                </select>
+                <select id="seletor-bot"></select>
               </label>
               <h2 class="so-watch" data-i18n="watchAoVivo">Legend of Beasts — live</h2>
               <canvas id="pip" class="so-vs" width="660" height="320" aria-label="Bot's view" data-i18n-aria="visaoBot"></canvas>
@@ -626,6 +804,12 @@
           <button type="button" id="alternar-controles" class="alternar-controles">⟳ <span id="alternar-controles-texto">Use buttons</span></button>
         </div>
 
+        <!-- Campanha (F6c): bot×bot — voltar sem registrar derrota + ⏩ p/ acelerar -->
+        <div class="barra campanha-barra" style="margin-top:10px">
+          <button type="button" id="campanha-ff" data-i18n="campanhaFf">⏩ 8×</button>
+          <button type="button" id="campanha-desistir" data-i18n="campanhaVoltar">Back to ladder</button>
+        </div>
+
         <div class="linha-som">
           <button type="button" id="botao-som" class="botao-som" aria-pressed="true" title="Sound on/off">🔊</button>
         </div>
@@ -650,6 +834,21 @@
           you</b>. Grab rocks, cans, crates and logs along the way: touching one hurls it at
           the boss, draining its health (100 total) and pushing it back. Below 50 health it
           flies into a rage and charges faster. Drain its health to win.
+        </div>
+      </section>
+
+      <!-- ===== ABA: CAMPANHA (F6c — esqueleto; o duelo melhor de 3 é do chat do modo) ===== -->
+      <section id="secao-campanha" aria-label="Campaign" data-i18n-aria="campanhaSecao" hidden>
+        <div class="cartao">
+          <h2 data-i18n="campanhaTitulo">Campaign — bot ladder</h2>
+          <p data-i18n="campanhaDesc">Face pre-trained bots in rising difficulty. Each level is a best-of-3 duel on random seeds; winning pays the level reward. (Coming soon.)</p>
+          <p id="campanha-progresso" class="campanha-progresso"></p>
+          <label class="campanha-bot">
+            <span data-i18n="campanhaEscolhaBot">Your bot for the duel</span>
+            <select id="campanha-bot"></select>
+          </label>
+          <p id="campanha-aviso" class="campanha-progresso" hidden></p>
+          <ol id="campanha-niveis" class="campanha-niveis"></ol>
         </div>
       </section>
 
@@ -801,9 +1000,9 @@
     </main>
 
     <footer data-i18n-html="rodapeHtml">
-      Default bot: <a href="genomas/legend-of-speed.json" download>Legend of Speed (JSON)</a> ·
-      fixed course: <a href="index.html?vs&amp;seed=7">race with seed 7</a> ·
-      your own genome: <code>?vs&amp;genoma=path.json</code>
+      Fixed course: <a href="jogar.html?vs&amp;seed=7">race with seed 7</a> ·
+      your own genome: <code>?vs&amp;genoma=path.json</code> ·
+      your racing bot: save one from the Live training tab
     </footer>
 
     <script type="module" src="src/main.js"></script>

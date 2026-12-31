@@ -12,6 +12,7 @@ import {
   salvarPerfil,
   exportarPerfilTexto,
   importarPerfilTexto,
+  cosmeticoEquipado,
 } from './core/perfil.js';
 
 aplicarTextosEstaticos();
@@ -47,7 +48,8 @@ function atualizarHome() {
 
   const nome = perfil.nome?.trim() || '';
   if (elAvatar) {
-    elAvatar.textContent = (nome[0] ?? '?').toUpperCase();
+    const av = cosmeticoEquipado(perfil, 'avatar');
+    elAvatar.textContent = av ? av.valor : (nome[0] ?? '?').toUpperCase();
     elAvatar.style.background = corDoNome(nome || '?');
   }
   if (elNome && document.activeElement !== elNome) elNome.value = nome;
