@@ -673,6 +673,106 @@ começar a **página inicial**.
 
 ---
 
+## chat atual (3) — idioma/SFX, Teacher Mode, F6b+F6c, Legends só-debug + admin · 30–31/12/2026 · máquina do usuário `gemsi` (`C:\Users\gemsi\Documents\bagui-do-davz\craude\NeuralDino`)
+
+Resumo compacto desta conversa (estado completo no fim do `HANDOFF.md` +
+`PLANOS.md` §5.1.1). Sessões paralelas editaram o mesmo repo (loja visual,
+HUD mobile) — `git status` antes de commitar virou rotina.
+
+### Objetivo
+
+Fechar o site bilíngue (PT/EN) com som, criar o Teacher Mode ("aprende com
+você"), implementar **F6b** (lojinha) e **F6c** (campanha), tirar os Legends e
+ferramentas de dev do site final, e commitar/enviar tudo ao GitHub.
+
+### Decisões tomadas
+
+- **SFX sintetizados por código** (o modelo não gera áudio):
+  `tools/gerar_sfx.py` → `assets/sfx/*.wav` + player `src/audio.js`; toggle 🔊
+  persistido em `dino-ia-som`.
+- **Teacher Mode = clonagem comportamental direta** (backprop/Adam em
+  `src/core/clonagem.js`, não GA guiado): 300 moedas, 5 partidas clássicas no
+  canvas do treino com overlay de sensores, saída = salvar no slot + download
+  do JSON; sem modo "assistir".
+- **Escudo/ímã fora do slot de obstáculo**: stream próprio de spawn
+  (`rngItem = seed+303`, seção `ITENS` no config) e `realocarItem` empurra
+  item que nasceria dentro de sólido.
+- **Campanha é bot × bot** (dono): o jogador escolhe qual bot dos slots
+  duelo. Dificuldade por **handicap de ritmo** (`CAMPANHA.handicapVelocidade`
+  0.60→1.24) porque o fitness de corrida **satura** (até rede aleatória
+  termina); genomas ordenados por fitness medido (`tools/gerar_npc_campanha.mjs`).
+  Rounds **não pagam** recompensa por seed (anti-farm); só +20/nível 1×;
+  empate após 3 = nível não vencido; "Voltar" cancela sem perda.
+- **Legends fora do site final** (dono): VS padrão = 1º bot dos slots
+  (`resolverGenomaVs`: `?genoma=` > slot > legend só com `?debug`); assist do
+  chefe e opção "casa" da campanha só com `?debug`; `publicar.py` não envia
+  `legend-*` no dist.
+- **Admin é dev-only**: `admin.html` + `src/admin.js` (senha de sessão em
+  `sessionStorage`) não são referenciados por páginas públicas → fora do
+  dist; único link na `debug.html`.
+- **Skills:** poda em `skills-lock.json` (7 mantidas / 13 removidas + 4 novas:
+  systematic-debugging, code-review, handoff, accessibility).
+- `assets/_baixados_sem_licenca/` fica **untracked** até o dono decidir a
+  licença (repo é público).
+
+### Implementado/alterado (arquivos)
+
+- **Idioma/visual:** `src/idioma.js` (244 chaves PT/EN, paridade conferida),
+  barras de progresso da corrida, animação de devorar refeita, fix do
+  congelamento (`t` sombreado → `traduzir` no `render.js`), restart por toque
+  no solo mobile.
+- **SFX:** `src/audio.js`, `assets/sfx/*.wav`, `tools/gerar_sfx.py`, botão 🔊.
+- **Corrida/legends:** `CORRIDA.metaPx = 65000` (`maxTicks` 12000);
+  `legend-of-speed` retreinado/promovido; `legend-of-beasts` novo + assist PiP
+  do chefe (agora só `?debug`).
+- **Teacher Mode:** `src/professor.js`, `src/core/clonagem.js`,
+  `ECONOMIA.professorCusto`/`PROFESSOR` no config, painel na aba Treino com
+  balões `?`; testes `testes/clonagem.test.js`.
+- **Itens:** `realocarItem`/`afastarItensDoObstaculo` + stream `rngItem` em
+  `src/core/mundo.js`, `ITENS` no config; testes `testes/spawn-itens.test.js`.
+- **F6b:** `loja.html` + `src/loja.js` (página, sessão paralela) e lógica pura
+  em `src/core/perfil.js` (slots 6–15 por `precosSlotExtra`, cosméticos
+  só-código: recolor/nick cor+fonte/avatar); `LOJA` no config; testes
+  `testes/loja.test.js`.
+- **F6c:** `genomas/campanha/nivel-1..8.json` + `tools/gerar_npc_campanha.mjs`;
+  motor do duelo em `src/jogo.js` (`executorA`, `tickVS`, rounds, ⏩ 8×);
+  escada em `src/main.js` (`?aba=campanha`); perfil **v2** com `migrarPerfil`
+  v1→v2 (`campanha.vencidos`); testes `testes/campanha.test.js`.
+- **Legends/admin:** `resolverGenomaVs` e gates `?debug` em `src/main.js`;
+  `admin.html` + `src/admin.js`; allowlist do `tools/publicar.py` (dist sem
+  admin/legends, com os 8 NPCs e `loja.html`).
+- Docs: `HANDOFF.md`, `PLANOS.md` (F6b/F6c ✅), `AGENTS.md`.
+- **Testes 120/120**; paridade PT/EN 244/244; verificado no navegador (admin
+  edita, VS sem bot cai no solo, campanha sem bot trava o seletor, duelo
+  nível 1 vencido +20, desistência sem pagar).
+- **Git:** commits enviados — `8b98e9d` (UI mobile pendente de 29/12),
+  `d6583ac` (SFX + legends + corrida 65k + assist), `7028c44` (Teacher +
+  itens + skills), `06440a1` (F6b + F6c + Legends-debug + admin). `main` em
+  sync com `origin`.
+
+### Problemas / trampolins
+
+- Freeze no render: `t` local sombreava o `t()` de tradução → alias
+  `traduzir`.
+- `camp` como `const` quebrava o 2º duelo no mesmo handle (`TypeError`) → `let`.
+- Fitness de corrida satura (qualquer rede termina) → dificuldade da campanha
+  só escala via handicap de ritmo, não só genoma.
+- `browser.press` falha nas páginas do projeto ("Input target changed") →
+  dispatch de `KeyboardEvent` keydown **e** keyup via `evaluate`.
+- PowerShell mostra o stderr do `git push` como `NativeCommandError` mesmo com
+  sucesso — conferir via `git log`/`git status`.
+
+### Pendências
+
+- **Auditoria visual/humana do dono:** Teacher Mode, SFX, lojinha, campanha;
+  se aprovar o Teacher, estender a outros modos.
+- **Licença** de `assets/_baixados_sem_licenca/` (decisão do dono; só então
+  entra no repo).
+- Publicação **Netlify** + visual final da home/loja no chat de UI/publicação.
+- **F7** (backend/login/elo) segue próxima fase do roadmap.
+
+---
+
 ## Linha do tempo consolidada
 
 Reconstrução do projeto a partir deste arquivo + `PLANOS.md` + `HANDOFF.md`.
@@ -737,6 +837,18 @@ Três máquinas: `gemsi` (chat1) → `Micro` (chat2/3, chatUI1) → máquina atu
    `jogar.html` (home verificada; visual final fica no chat de UI/publicação).
    Pendentes: validação visual do dono, **F6b/F6c**, publicação no Netlify e
    o commit/push (esta pasta não é clone git).
+7. **30–31/12/2026 (chat atual 3) — Site bilíngue com som, Teacher Mode,
+   F6b/F6c completas, Legends fora do site final.** Tradução PT/EN (244
+   chaves) + SFX sintetizados por código + corrida 65k com legends
+   retreinados (`legend-of-beasts` novo). **Teacher Mode** (clonagem
+   comportamental, 300 moedas) e itens fora de obstáculos (stream próprio de
+   escudo/ímã). **F6b** (slots 6–15 + cosméticos só-código) e **F6c**
+   (campanha bot × bot: 8 NPCs por fitness medido + handicap de ritmo,
+   melhor de 3, +20/nível 1×, perfil v2 com migração). Decisão do dono:
+   **Legends e admin são ferramentas de dev** — VS usa o 1º bot dos slots,
+   legends só com `?debug`, `admin.html` fora do dist; `dist/` sem
+   `legend-*`/`admin.*`. **120/120 testes**; tudo commitado e enviado
+   (`8b98e9d`, `d6583ac`, `7028c44`, `06440a1`; `main` == `origin`).
 
 ### Estado ao fim da última conversa (13/12/2026) — para retomar em outra máquina
 
@@ -825,3 +937,35 @@ Três máquinas: `gemsi` (chat1) → `Micro` (chat2/3, chatUI1) → máquina atu
   "assistir campeão" não gasta); `?debug` não credita moedas de propósito;
   no celular o HUD principal é `#hud-partida` (acima do canvas) e o canvas é
   o mundo inteiro 660×320.
+
+### Estado ao fim da conversa de 30–31/12/2026 — para retomar em outra máquina
+
+- **Feito:** site **PT/EN** (`src/idioma.js`, 244 chaves, paridade conferida)
+  + **SFX sintetizados** (`tools/gerar_sfx.py` → `assets/sfx/`, `src/audio.js`,
+  botão 🔊); corrida **65k** com legends retreinados (`legend-of-beasts` novo);
+  **Teacher Mode** (clonagem comportamental 300 moedas, `src/professor.js` +
+  `src/core/clonagem.js`); itens fora de obstáculos + stream próprio de
+  escudo/ímã; **F6b** lojinha (slots 6–15, cosméticos só-código, `loja.html`);
+  **F6c** campanha **bot × bot** (8 NPCs em `genomas/campanha/`, handicap de
+  ritmo 0.60→1.24, melhor de 3, +20/nível 1×, perfil v2 + migração);
+  **Legends só `?debug`** (VS padrão = 1º bot dos slots) + **admin fora do
+  dist** (`admin.html`/`src/admin.js`, link só na `debug.html`).
+  **120/120 testes**; dist sem `admin.*`/`legend-*`, com os 8 NPCs e a loja.
+- **Git:** `main` == `origin` (`the-Marking/NeuralDino`); commits `8b98e9d`,
+  `d6583ac`, `7028c44`, `06440a1`. Untracked proposital:
+  `assets/_baixados_sem_licenca/` (decisão de licença é do dono).
+- **Não feito (ordem atual):** auditoria visual/humana do dono (Teacher, SFX,
+  loja, campanha; se aprovar o Teacher, estender a outros modos) → decisão de
+  licença dos assets baixados → publicação **Netlify** + visual final da
+  home/loja (chat de UI/publicação) → **F7** (backend/login/elo).
+- **Pendências herdadas:** `og:url`/`og:image` finais; validação visual no
+  celular real; itens visuais "arte nova" da loja no chat de UI.
+- **Armadilhas novas ao retomar** (além das anteriores): VS sem bot em slot
+  **cai no solo** (legend só com `?debug` — o dist não tem `legend-*`);
+  campanha sem bot próprio trava o seletor; rounds da campanha **não pagam**
+  recompensa por seed (só +20 do nível, 1×); senha do admin mora em
+  `src/admin.js` (`dino-admin-2026`, arquivo não-shippado); `git push` no
+  PowerShell acusa `NativeCommandError` mesmo com sucesso (checar `git log`);
+  tecla no browser de teste = dispatch de `KeyboardEvent` **keydown+keyup**
+  via `evaluate` (`browser.press` falha com "Input target changed"); sessões
+  paralelas editam o mesmo repo — `git status` antes de commitar.

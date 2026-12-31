@@ -825,8 +825,8 @@ do Gerenciador de Credenciais do Windows), o dono testou o jogo no celular
   No mobile o painel lateral do VS fica só com seletor de bot + PiP (sem título
   nem placar duplicado) e o painel "Tempo de corrida" do solo/chefe some.
   `jogo.js` alimenta os dois conjuntos (`stat-*` e `hud-*`).
-- **Estado:** as mudanças desta 2ª parte **ainda estão sem commit/push** no
-  momento deste handoff (docs atualizados a pedido do dono antes do commit).
+- **Estado:** as mudanças desta 2ª parte foram commitadas depois
+  (`8b98e9d`, enviado ao GitHub em 30/12 junto com a leva seguinte).
   Gate aberto: validação visual do dono no Redmi; depois **F6b**.
 - **Armadilha:** um `servir.py` zumbi na porta 8000 responde vazio
   (`ERR_EMPTY_RESPONSE`) ou continua como ouvinte após `Stop-Process` — matar
@@ -924,3 +924,35 @@ da loja, slots de bot, progresso da campanha e export/import do perfil). Ela
 no navegador: admin loga e edita (777 moedas, cor-ouro), VS sem bot cai no solo
 sem pedir legend, campanha sem bot trava o seletor. **120/120 testes**, paridade
 244/244.
+
+**Idioma EN/PT, SFX, corrida 65k e fixes visuais (30/12/2026, 1ª metade da
+sessão — registrado aqui em 31/12):** o site ganhou **tradução PT/EN completa**
+(`src/idioma.js`, atributos `data-i18n`/`data-i18n-html`/`data-i18n-title`/
+`data-i18n-aria`, troca persistida em `dino-ia-idioma` com reload; hoje 244
+chaves com paridade conferida por script) + barras de progresso da corrida.
+**SFX:** como o modelo não gera áudio, os efeitos são **sintetizados por código**
+(`tools/gerar_sfx.py` → `assets/sfx/*.wav`, player em `src/audio.js` via
+WebAudio); botão 🔊 persistido em `dino-ia-som` (a nota de 28/12 "SFX só
+depois" foi superada). **Corrida:** meta caiu para `CORRIDA.metaPx = 65000`
+(`maxTicks` 12000) e os **legends foram retreinados** no ambiente atual —
+`legend-of-speed` promovido e **`legend-of-beasts` criado** para o assist PiP
+do modo chefe (hoje o assist só carrega com `?debug`, ver entrada de 31/12).
+**Fixes visuais/de jogo:** animação de devorar refeita (sapo estático, língua
+conectada, dino arrastado e engolido); **bug de congelamento** no render — um
+`t` local sombreava o `t()` de tradução → renomeado para `traduzir`; restart
+por toque no solo mobile. **Skills:** poda em `skills-lock.json` (7 mantidas /
+13 removidas — gsap×8, caveman, find-skills, minimal, glassmorphism, video-lens
+— e 4 adicionadas: systematic-debugging, code-review, handoff, accessibility).
+
+**Git (31/12/2026):** toda a leva da sessão foi commitada e enviada ao
+`github.com/the-Marking/NeuralDino` (branch `main`, em sync com `origin`):
+`8b98e9d` (UI mobile de 29/12, que estava pendente), `d6583ac` (SFX +
+legends retreinados + corrida 65k + assist do chefe), `7028c44` (Teacher Mode +
+realocação de itens + skills), `06440a1` (F6b + F6c + Legends só-debug +
+admin fora do dist; incluiu `loja.html`/`src/loja.js` de sessão paralela para o
+repo ficar coerente — a home já linkava a loja). Working tree limpo, com UMA
+exceção proposital: `assets/_baixados_sem_licenca/` segue **untracked** (assets
+sem licença não entram num repo público; decisão de licença é do dono).
+Lembrete: no PowerShell o stderr do `git push` aparece como
+`NativeCommandError` mesmo quando o push dá certo — conferir com
+`git status`/`git log` em vez de confiar no "erro".
