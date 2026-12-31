@@ -519,3 +519,13 @@ export const PONTUACAO = {
   bonusSegundo: 0.01,
   bonusMoeda: 10, // cada moeda coletada vale 10 pontos (bônus de risco × recompensa)
 };
+
+// F7a — nuvem (Supabase). A chave publishable/anon É pública por design (vai
+// no site); quem limita o acesso é o RLS do banco (docs/supabase/schema.sql).
+// A service_role NUNCA vem para cá: fica só nas Edge Functions (F7b).
+// Com anonKey vazia o módulo nuvem fica desligado e o jogo segue 100% local.
+export const NUVEM = {
+  url: 'https://ckvubztgnkxlcowxgaci.supabase.co',
+  anonKey: 'sb_publishable_LxUvLxImChszlG5jD3jgGQ_KodI-VWO', // publishable (pública por design; RLS limita)
+  chaveSessao: 'dino-ia-sessao-nuvem', // localStorage: tokens do login/convidado
+};

@@ -14,6 +14,7 @@ import {
   importarPerfilTexto,
   cosmeticoEquipado,
 } from './core/perfil.js';
+import { nuvem, sincronizarPerfil } from './core/nuvem.js';
 
 aplicarTextosEstaticos();
 instalarBotaoIdioma();
@@ -128,10 +129,53 @@ inputImportar?.addEventListener('change', async () => {
 
 atualizarHome();
 
+// ------------------------------------------------------------- nuvem F7a --
+// Sync convidado: 1º acesso sobe o local inteiro; depois a nuvem é a fonte
+// da verdade (moedas/identidade) e bots locais copiam p/ slots vazios.
+const elNuvemStatus = document.getElementById('home-nuvem-status');
+function statusNuvem(texto) {
+  if (!elNuvemStatus) return;
+  elNuvemStatus.hidden = !texto;
+  elNuvemStatus.textContent = texto || '';
+}
+
+document.getElementById('home-nuvem-sync')?.addEventListener('click', async (ev) => {
+  const btn = ev.currentTarget;
+  if (!nuvem.habilitada()) {
+    statusNuvem(t('nuvemDesligada'));
+    return;
+  }
+  btn.disabled = true;
+  try {
+    const r = await sincronizarPerfil(nuvem, {
+      carregar: () => carregarPerfil(),
+      salvar: (p) => {
+        perfil = p;
+        salvarPerfil(p);
+      },
+    });
+    perfil = r.perfil;
+    salvarPerfil(perfil); // grava o flag `nuvem`/merge também no 1º acesso
+    atualizarHome();
+    statusNuvem(r.origem === 'subiu-local' ? t('nuvemSubiu') : t('nuvemMesclou'));
+  } catch (e) {
+    console.warn(`Nuvem: ${e.message}`);
+    statusNuvem(t('nuvemErro') + e.message);
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+// já sincronizou antes nesta máquina? mostra o estado ao abrir a home
+nuvem.sessaoAtiva().then((s) => {
+  if (s) statusNuvem(t('nuvemConectado'));
+});
+
 // depuração/verificação (console do navegador)
 window.__home = () => ({
   nome: perfil.nome,
   moedas: perfil.moedas,
   slotsOcupados: perfil.slots.filter(Boolean).length,
   slotsTotal: perfil.slots.length,
+  nuvem: elNuvemStatus?.hidden ? null : elNuvemStatus?.textContent,
 });
