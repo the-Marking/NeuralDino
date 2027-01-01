@@ -4,7 +4,8 @@
 // export/import) + ranking placeholder. Só ESTRUTURA e dados — o visual
 // final (identidade, layout refinado) mora no chat de UI/publicação.
 //
-// Os cards de Campanha/Duelo são "em breve" de propósito: são F6c/F7.
+// Os cards de modo linkam para o que existe: campanha (F6c) e duelo online
+// (F7b, âncora na seção #duelos da própria home). Nada de "em breve" vivo.
 
 import { aplicarTextosEstaticos, instalarBotaoIdioma, t } from './idioma.js';
 import {
