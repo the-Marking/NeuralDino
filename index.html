@@ -324,12 +324,21 @@
         </div>
       </section>
 
-      <!-- ===== RANKING (placeholder até a F7) ===== -->
-      <section class="secao" aria-label="Ranking">
-        <h2 data-i18n="rankingTitulo">Top ranking</h2>
-        <div class="passo">
-          <p data-i18n="rankingVazio">The ranking arrives in F7, when duels run on the server.</p>
+      <!-- ===== DUELOS RANQUEADOS (F7b; ranking vivo = view ranking_publico) ===== -->
+      <section class="secao" id="duelos" aria-label="Ranked duels">
+        <h2 data-i18n="duelosTitulo">Ranked duels (cloud)</h2>
+        <div class="perfil-linha">
+          <button type="button" id="duelos-atualizar" data-i18n="duelosAtualizar">List opponents</button>
+          <button type="button" id="duelos-link" data-i18n="dueloLinkGerar">Generate challenge link</button>
+          <label>
+            <span data-i18n="duelosMeuBot">Your bot</span>
+            <select id="duelos-bot"></select>
+          </label>
         </div>
+        <p class="perfil-linha" id="duelos-link-bar" hidden></p>
+        <table id="duelos-ranking"></table>
+        <p class="perfil-stats" id="duelos-status" hidden></p>
+        <div id="duelos-resultado" hidden></div>
       </section>
       <!-- ===== CRÉDITOS E LICENÇAS (F5; autores levantados dos READMEs,
            das licenças e do texto embutido nas próprias folhas de sprite) ===== -->

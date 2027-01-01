@@ -91,7 +91,7 @@ alter table public.duelos        enable row level security;
 alter table public.elo_historico enable row level security;
 
 -- Perfis: escrita e leitura só do próprio dono. O ranking (F7c) NÃO lê esta
--- tabela direto: lê a view `ranking_publico` abaixo (nome/avatar/elo), porque
+-- tabela direto: lê a view `ranking_publico` abaixo (id/nome/avatar/elo), porque
 -- moedas e cosméticos comprados não são dado público.
 create policy perfis_leitura on public.perfis_nuvem
   for select to authenticated using (id = auth.uid());
@@ -102,8 +102,10 @@ create policy perfis_escrita on public.perfis_nuvem
 
 -- View pública do ranking: roda com privilégio do dono (postgres), então
 -- authenticated consegue ler nome/elo sem tocar nas colunas privadas.
-create or replace view public.ranking_publico as
-  select nome_exibicao, avatar, elo
+-- (drop+create: `create or replace view` não aceita mudar a lista de colunas.)
+drop view if exists public.ranking_publico;
+create view public.ranking_publico as
+  select id, nome_exibicao, avatar, elo
   from public.perfis_nuvem
   order by elo desc;
 

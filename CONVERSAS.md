@@ -771,6 +771,115 @@ ferramentas de dev do site final, e commitar/enviar tudo ao GitHub.
 - Publicação **Netlify** + visual final da home/loja no chat de UI/publicação.
 - **F7** (backend/login/elo) segue próxima fase do roadmap.
 
+### Continuação da mesma sessão (31/12→01/01) — F7a/F7b: nuvem Supabase + duelo no servidor
+
+- **Decisão do dono:** backend da F7 = **Supabase** (free tier); Netlify
+  Functions sai do plano. Sem dependência nova: `src/core/nuvem.js` fala
+  PostgREST/GoTrue por fetch puro; publishable key no `src/config.js`
+  (`NUVEM`), service_role só na Edge Function.
+- **F7a:** `docs/supabase/schema.sql` (4 tabelas + RLS dono-só-dono + view
+  `ranking_publico` sem moedas) rodado pelo dono; login **convidado anônimo**;
+  sync na home ("☁ Sincronizar"): 1º acesso sobe o local, depois a nuvem é a
+  fonte da verdade e bots locais copiam para slots vazios (regra §5.1.1).
+- **F7b:** Edge Function `validar-duelo` (deploy Via Editor, arquivo único
+  gerado por `tools/gerar_edge_duelo.mjs` com o core empacotado — teste prova
+  bundle bit a bit igual aos módulos); 3 corridas headless no servidor,
+  **seeds sorteadas lá**, elo fixo +30/−20, máx. 3 duelos/par/dia, desafio por
+  link `?duelo=<id>` com banner de aceite na home; ranking ao vivo na home.
+- **Armadilhas:** chaves novas `sb_secret_` só autenticam no Kong com a chave
+  também no header `apikey`; `create or replace view` não muda colunas
+  (drop+create); toggle de Anonymous sign-in "some" se não salvar.
+- **Verificado ao vivo:** smoke node + navegador (duelo 3×0, elo 130→160,
+  banner do link). **137/137 testes**, paridade 274/274. Commits `1b9510b`,
+  `8a232e3` + o de fechamento da F7b cliente.
+- **F7 em aberto:** login social Google/GitHub, username único (1×), página
+  completa do ranking com W/L (F7c), corrida 5+ bots.
+
+---
+
+## chat atual (4) — header do sketch do dono (switch/idioma/moedas/perfil), loja própria, créditos e lata original · 31/12/2026 (tarde) · mesma máquina/pasta
+
+Sessão paralela à do chat (3), que na mesma virada de dia fechou F6c/admin e
+commitou tudo. O **código** desta sessão foi junto no `06440a1`; o registro em
+docs só foi pedido pelo dono às ~14:40, depois do commit de docs `78392e3` do
+outro chat — por isso esta seção é adicionada depois, e o HANDOFF ganhou uma
+seção própria no fim (cuidado: o outro chat pode commitar docs de novo;
+`git pull --rebase` antes de commitar).
+
+### Objetivo
+
+Implementar o sketch do dono para o topo do `jogar.html` e tirar a loja da
+home para página própria, fechando também o placar de créditos dos assets.
+
+### Decisões tomadas
+
+- **Loja em página própria:** `loja.html` + `src/loja.js`; a home ganha só o
+  atalho `#botao-loja` no topo.
+- **Switch Solo × Com bots:** grupo deduzido do modo pela URL
+  (`solo/vs/chefe` → Solo; `treino/campanha` → Bots); clicar no outro grupo
+  **navega** para a primeira aba dele (`jogar.html` / `?aba=treino`); grupo
+  ativo não recarrega.
+- **Duelos** é aba tracejada desabilitada com tooltip da F7 (sem backend).
+- **Idioma:** dropdown só no `jogar.html`; botão simples de alternar segue na
+  home e na `loja.html`.
+- **Chips:** moedas → `loja.html`; perfil → `index.html#perfil` (seção recebeu
+  o id). Avatar = cosmético equipado ou inicial do nome + cor HSL estável.
+- **Lata:** o asset Vecteezy Pro baixado sem Pro pelo dono é substituído por
+  arte original gerada por `tools/gerar_sprite_lata.py` (22×32); o baixado
+  ficava em `assets/_baixados_sem_licenca/` (untracked) — a pasta **sumiu do
+  disco mais tarde** (nunca foi commitada); o que vale no repo é a arte própria.
+- **F7:** recomendação da sessão = Supabase (Postgres + Auth Google/GitHub)
+  acessado só por Netlify Functions com o mesmo JS do core; **dono não
+  confirmou**.
+
+### Implementado/alterado (arquivos)
+
+- `jogar.html`: `.topo-linha` com logo + `.topo-controles` (switch
+  `#grupo-solo`/`#grupo-bots`, dropdown `#botao-idioma-menu`/`#menu-idioma`,
+  `#topo-carteira`, `#topo-perfil`); navs `#abas-solo` (Clássico/P×B/Chefão) e
+  `#abas-bots` (Treinamento/Campanha/Duelos); CSS desktop + mobile
+  (`≤700px`, chips 38–40 px, controles em uma fileira).
+- `src/main.js`: `GRUPOS_MODO`, `sincronizarSwitchGrupo`,
+  `inicializarChipPerfil`, `atualizarCarteira` atualizando também o chip;
+  `src/idioma.js`: `instalarMenuIdioma()` + chaves PT/EN (`abaClassico`,
+  `abaPxB`, `abaTreinoCurto`, `abaDuelos(+Titulo)`, `grupoSolo/Bots`,
+  `grupoModosRotulo`, `idiomaRotulo`, `perfilAtalho`).
+- `loja.html` + `src/loja.js` (novos); `index.html`: `#botao-loja`,
+  `id="perfil"` e seção `#creditos` (11 itens; texto em `creditosHtml` PT/EN).
+- `tools/gerar_sprite_lata.py` (novo) + `trash_sprite.png` substituído;
+  `tools/publicar.py` com `loja.html` no grafo/`_headers`.
+
+### Verificação
+
+`node --test` **120/120**; navegador sem erros em solo/vs/chefe/treino/
+campanha, dropdown PT↔EN, home e loja (15 itens); mobile simulado em iframe
+390×844: `scrollWidth` 375, sem overflow, controles numa fileira (a 1ª versão
+quebrou o perfil para a 3ª linha; padding/fonte menores resolveram).
+`dist/` rebuildada no fim: **66 arquivos do grafo + `.nojekyll` + `_headers` =
+68 arquivos no disco, 767.211 bytes (~749 KB)**; `dist/genomas/` só com
+`campanha/`.
+
+### Problemas / trampolins
+
+- `Select-String -SimpleMatch` com `|` no padrão não é alternância (falso zero
+  ao conferir a dist) — usar grep/regex.
+- O `publicar.py` imprime a contagem do grafo (66); a dist no disco tem 68
+  porque `.nojekyll` e `_headers` são gerados por fora.
+- Sessões paralelas nos mesmos arquivos: o CONVERSAS/HANDOFF foram reescritos
+  e commitados pelo outro chat (`78392e3`) enquanto esta sessão atualizava os
+  docs — a seção do header precisou ser movida para o fim do HANDOFF para não
+  ficar no meio das seções novas dele.
+
+### Pendências
+
+- Validação de toque no Redmi Note 14 (switch, dropdown, abas).
+- Commit deste complemento de docs; Netlify arrastando a `dist/`.
+- Permissão do `log.png` com a Haven-Aqua (se negada, arte original como a
+  lata); decisão Supabase/F7; PLANOS com textos defasados (F6b ainda diz "UI na
+  home"; título da F6d diz que F6b/F6c estão pendentes; F6c cita o Legend da
+  casa no seletor, hoje só com `?debug`; checkbox de créditos da F5 segue
+  `[ ]`).
+
 ---
 
 ## Linha do tempo consolidada
@@ -849,6 +958,17 @@ Três máquinas: `gemsi` (chat1) → `Micro` (chat2/3, chatUI1) → máquina atu
    legends só com `?debug`, `admin.html` fora do dist; `dist/` sem
    `legend-*`/`admin.*`. **120/120 testes**; tudo commitado e enviado
    (`8b98e9d`, `d6583ac`, `7028c44`, `06440a1`; `main` == `origin`).
+8. **31/12/2026 tarde (chat atual 4) — Header final da casca, loja própria e
+   créditos.** Sketch do dono implementado no `jogar.html`: switch Solo/Com
+   bots (navega para a 1ª aba do grupo), dropdown de idioma, chips de moedas
+   (→ `loja.html`) e perfil (→ `index.html#perfil`), abas agrupadas
+   `#abas-solo`/`#abas-bots` com Duelos bloqueado até a F7; CSS mobile
+   validado em iframe 390 px. Loja movida de `index.html` para
+   `loja.html`/`src/loja.js`; home ganha atalho; seção `#creditos` com 11 itens;
+   lata Vecteezy substituída por arte original (`gerar_sprite_lata.py`,
+   22×32). **120/120 testes**; dist rebuildada: 68 arquivos, ~749 KB. Código no
+   `06440a1`; docs do chat 3 no `78392e3`; o complemento do chat 4 ficou sem
+   commit no fim do dia.
 
 ### Estado ao fim da última conversa (13/12/2026) — para retomar em outra máquina
 
@@ -969,3 +1089,39 @@ Três máquinas: `gemsi` (chat1) → `Micro` (chat2/3, chatUI1) → máquina atu
   tecla no browser de teste = dispatch de `KeyboardEvent` **keydown+keyup**
   via `evaluate` (`browser.press` falha com "Input target changed"); sessões
   paralelas editam o mesmo repo — `git status` antes de commitar.
+
+### Estado ao fim da conversa do header (31/12/2026, tarde) — para retomar em outra máquina
+
+- **Feito:** F6a–d todas implementadas; header novo do `jogar.html` no sketch
+  do dono (switch Solo/Com bots, dropdown PT/EN, chips moedas/perfil, abas
+  agrupadas com Duelos bloqueado); loja em `loja.html`/`src/loja.js` com atalho
+  na home; seção `#creditos` (11 itens); lata como arte original
+  (`tools/gerar_sprite_lata.py`, 22×32). **120/120 testes**; dist rebuildada
+  com **68 arquivos / 767.211 bytes (~749 KB)**.
+- **Git:** `origin/main` == `78392e3` no fim do registro (código no `06440a1`,
+  docs do chat 3 no `78392e3`). O complemento do chat 4 (esta seção + item 8
+  + seção no HANDOFF) ficou **modificado sem commit** — única árvore suja no
+  momento. Se outro chat commitar docs antes, `git pull --rebase`.
+- **Não feito (ordem):** validação de toque no Redmi Note 14 → arrastar a
+  `dist/` para o Netlify → permissão do `log.png` (Haven-Aqua; se negada,
+  substituir por arte original) → **F7** (recomendação Supabase + Netlify
+  Functions não confirmada pelo dono).
+- **Pendências de doc:** o `PLANOS.md` tem textos defasados da F6b/F6c/F6d
+  (loja ainda descrita na home; F6d diz que F6b/F6c estão pendentes; F6c cita
+  Legend da casa, hoje só `?debug`; checkbox de créditos da F5 ainda `[ ]`).
+  Não foi editado neste pedido (escopo: CONVERSAS/HANDOFF).
+- **Armadilhas novas ao retomar** (além das anteriores):
+  - Switch do header **navega** entre grupos (não troca abas na mesma página);
+    o grupo é deduzido da URL em `GRUPOS_MODO` no `main.js`.
+  - Dropdown de idioma existe só no `jogar.html`; home e `loja.html` usam o
+    botão simples que alterna + reload.
+  - `publicar.py` imprime 66 arquivos (grafo); a `dist/` no disco tem 68
+    (`.nojekyll` + `_headers`); `dist/genomas/` tem só `campanha/`.
+  - A pasta `assets/_baixados_sem_licenca/` **não existe mais no disco** e
+    nunca foi versionada; não recriar nem commitar asset sem licença.
+  - Sessões paralelas mexem nos mesmos docs e dão commit: antes de commitar
+    docs, `git fetch` + conferir se o HEAD mudou e se a seção não foi movida
+    ou duplicada.
+  - Servidor 8000 reaberto com `python servir.py` (conferido 200 OK); se cair,
+    matar listener zumbi (`Get-NetTCPConnection -LocalPort 8000`) antes de
+    subir outro.

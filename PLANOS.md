@@ -346,20 +346,27 @@ Dividida em 4 sub-fases (uma sessão cada); detalhes em §5.1.1.
 Dividida em 3 sub-fases; detalhes em §5.1.1.
 
 #### F7a — Backend, login e nuvem
-- [ ] Backend rodando o **mesmo JS do core** (simulação idêntica; Netlify Functions/Node + banco)
+- [x] Backend rodando o **mesmo JS do core** (simulação idêntica; Supabase Edge
+      Functions/Deno com o core empacotado por `tools/gerar_edge_duelo.mjs` —
+      trocou Netlify Functions por decisão do dono em 31/12, ao escolher Supabase)
 - [ ] Login social **Google + GitHub** (opcional: convidado joga tudo que é local; login só para nuvem/ranking)
-- [ ] **Migração**: conta nova importa o perfil local; conta existente mantém a nuvem e
+- [x] **Migração**: conta nova importa o perfil local; conta existente mantém a nuvem e
       oferece copiar os bots locais para slots vazios (não soma moedas)
+      (`mesclarNuvemComLocal`/`sincronizarPerfil` em `src/core/nuvem.js`)
 - [ ] Perfil com nome de exibição + username único (editável 1x) e avatar emoji/inicial + cor
 
 #### F7b — Duelo no servidor + ranking
-- [ ] **Desafio por link**: gera link/código, o outro aceita com um slot dele, sem fila automática
-- [ ] **Duelo roda no servidor**: sorteia 3 seeds e simula os dois genomas (60 s = ms);
+- [x] **Desafio por link**: gera link/código, o outro aceita com um slot dele, sem fila
+      automática (`?duelo=<id>` + banner "Aceitar duelo" na home; botão "Gerar link")
+- [x] **Duelo roda no servidor**: sorteia 3 seeds e simula os dois genomas (60 s = ms);
       empate por seed = primeiro na meta, senão quem foi mais longe
-- [ ] **Elo permanente** (sem reset, sem temporada): começa em 100; 1×1 = 1º +30 / 2º −20;
+      (Edge Function `validar-duelo`; seeds sorteadas NO servidor com `crypto`)
+- [x] **Elo permanente** (sem reset, sem temporada): começa em 100; 1×1 = 1º +30 / 2º −20;
       corrida 5+ bots = 1º +30, 2º +28, 3º +25, 4º +20, 5º ou abaixo −20; máx. 3 duelos por par/dia
-- [ ] Força do genoma recalculada pelo servidor; moedas/cosméticos valem no servidor
-- [ ] Pronto: duas contas duelam por link e a pontuação muda de verdade
+      (1×1 implementado e verificado ao vivo; o formato corrida 5+ fica para quando houver fila)
+- [x] Força do genoma recalculada pelo servidor; moedas/cosméticos valem no servidor
+- [x] Pronto: duas contas duelam por link e a pontuação muda de verdade
+      (verificado: conta do navegador × conta de smoke, elo 130→160 / rival 100→80→60)
 
 #### F7c — Top ranking na home
 - [ ] Top 10 na home + página com todos (elo, W/L, bot)

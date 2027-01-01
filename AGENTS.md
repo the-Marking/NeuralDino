@@ -57,6 +57,10 @@ python servir.py           # servidor sem cache → http://localhost:8000
 | `src/core/genoma.js` | Criar/clonar/cruzar/mutar/serializar genoma |
 | `src/core/mundo.js` | **O ambiente**: física, obstáculos, sensores, fitness, `ACAO`, `passo` |
 | `src/core/avaliar.js` | `simular(genoma, seed)` e `rodarEpisodio(decidir, seed)` |
+| `src/core/perfil.js` | Perfil local versionado (moedas, slots, loja, campanha) + migrações |
+| `src/core/nuvem.js` | Cliente F7a da nuvem (Supabase REST/auth via fetch puro), sessão convidado, sync/merge |
+| `src/core/duelo.js` | F7b cliente: URL da Edge Function, chamada do duelo, resumo do confronto |
+| `docs/supabase/schema.sql` | Schema F7a (tabelas, RLS, view `ranking_publico`) — rodar no SQL Editor |
 | `src/core/treino.js` | Motor compartilhado do treino (CLI + navegador usam o mesmo) |
 | `src/core/genetica.js` | População, torneio, próxima geração |
 | `src/core/baseline.js` | Jogador roteirizado (prova que o jogo é ganhável) |
@@ -84,6 +88,41 @@ python servir.py           # servidor sem cache → http://localhost:8000
 
 - A fase só termina quando: `npm test` passa **e** existe algo mostrável.
 - Atualize os checkboxes do `PLANOS.md` quando fechar uma fase.
+
+## Equipe, subagentes e skills (organização beta)
+
+> Origem: `ORG DO PROJETO BETA.txt`. A ideia era uma equipe grande e fixa de
+> subagentes (10 programadores, 10 designers, revisores…). **Neste harness isso não
+> existe**: o tool `subagent` só tem `explore` (leitura) e `general` (tarefa); cada
+> chamada é uma sessão-filha efêmera, com contexto novo, sem "nível de esforço" nem
+> membro permanente. O que vale aqui é a **política de delegação** abaixo — não
+> contagem de gente. A meta é um chat só orquestrando tudo.
+
+### Papéis (framing da tarefa, não pessoas)
+
+| Papel | Escopo | Skills |
+|---|---|---|
+| **Programadores** | Core/back-end: `src/core/*`, `src/treinar.js`, `tools/*.py`, testes. Donos do JS puro do projeto (leem o canvas, mas não o desenham) | `ponytail`, `systematic-debugging` |
+| **Designers** | Visual/front-end: HTML/CSS/JS de `index.html`, `jogar.html`, `loja.html`, `src/render.js`, assets e áudio | `frontend-design`, `ponytail`, `retro`, `ui-ux-pro-max`, `unslop`, `accessibility`, `systematic-debugging` |
+| **Revisores** | Topo da hierarquia: revisam o que os outros dois entregam **antes** de fechar a fase (`code-review`: padrões do repo × spec pedida) | `code-review`, `accessibility`, `grilling`, `grill-me`, `handoff`, `prompt-audit`, `prompt-gap-finder`, `prompt-pre-mortem`, `prompt-thoughtful-challenger`, `systematic-debugging` |
+
+### Como delegar
+
+1. Core/lógica → framing **programador** + skills dele.
+2. Tela/arte/áudio → framing **designer** + skills dele.
+3. Toda feature pronta passa por **revisor** antes do "Definition of done".
+4. Tarefas paralelas e independentes podem virar vários `subagent` `general` ao mesmo
+   tempo; o que depende de contexto acumulado fica na sessão principal.
+5. Qualquer papel pode usar `browser`, `report` e os leitores de arquivo
+   (`docx`, `pdf`, `pptx`, `xlsx`) — são globais (fora do repo).
+
+### A organização beta NÃO quebra as regras acima
+
+- **Não existe "outra linguagem back-end".** Regra 6: JS puro, sem dependência nova
+  sem perguntar. Python só em `tools/` e `servir.py`.
+- **Supabase/banco só entra quando a F7 for confirmada pelo dono** (hoje não está).
+- **Sem portão de perguntas.** Ambiguidade se resolve afirmando a decisão (ou `question`
+  tool só em bloqueio real) — nunca um "leitor de prompt" que trava tudo entrevistando.
 
 ## Armadilhas conhecidas
 

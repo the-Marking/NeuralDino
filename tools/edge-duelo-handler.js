@@ -119,22 +119,24 @@ if (typeof Deno !== 'undefined' && Deno.serve) {
       if (!uid) return json({ erro: 'nao-autenticado' }, 401);
 
       const corpo = await req.json();
-      const { desafiado, slotA = 0, slotB = 0, seeds } = corpo ?? {};
-      if (
-        typeof desafiado !== 'string' ||
-        !Array.isArray(seeds) ||
-        seeds.length !== 3 ||
-        seeds.some((s) => !Number.isInteger(s))
-      ) {
+      const { desafiado, slotA = 0 } = corpo ?? {};
+      if (typeof desafiado !== 'string' || desafiado.length < 8) {
         return json({ erro: 'pedido-invalido' }, 400);
       }
+      // seeds SORTEADAS NO SERVIDOR (contrato F7b): o cliente não escolhe as
+      // pistas do próprio duelo (Deno traz crypto global)
+      const seeds = [0, 0, 0].map(
+        () => crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000,
+      );
       if (desafiado === uid) return json({ erro: 'duelo-consigo-mesmo' }, 400);
       if ((await contarDuelosDoPar(uid, desafiado)) >= DUELOS_POR_PAR_DIA) {
         return json({ erro: 'limite-diario-do-par' }, 429);
       }
 
       const [botA] = (await db(`bots_nuvem?select=nome,genoma&dono=eq.${uid}&slot=eq.${slotA}`)) ?? [];
-      const [botB] = (await db(`bots_nuvem?select=nome,genoma&dono=eq.${desafiado}&slot=eq.${slotB}`)) ?? [];
+      // o bot do rival é o 1º slot dele na nuvem — quem desafia NÃO escolhe
+      // qual bot do adversário enfrenta (senão dava para pegar o mais fraco)
+      const [botB] = (await db(`bots_nuvem?select=nome,genoma&dono=eq.${desafiado}&order=slot.asc&limit=1`)) ?? [];
       if (!botA || !botB) return json({ erro: 'bot-nao-encontrado' }, 404);
 
       // As 3 corridas headless, no servidor, com o MESMO core do site.

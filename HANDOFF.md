@@ -951,8 +951,140 @@ legends retreinados + corrida 65k + assist do chefe), `7028c44` (Teacher Mode +
 realocação de itens + skills), `06440a1` (F6b + F6c + Legends só-debug +
 admin fora do dist; incluiu `loja.html`/`src/loja.js` de sessão paralela para o
 repo ficar coerente — a home já linkava a loja). Working tree limpo, com UMA
-exceção proposital: `assets/_baixados_sem_licenca/` segue **untracked** (assets
+exceção proposital: `assets/_baixados_sem_licenca/` seguia **untracked** (assets
 sem licença não entram num repo público; decisão de licença é do dono).
+**Atualização do fim do dia (ver última seção):** a pasta não estava mais no
+disco na checagem das 14:48 (e o `git status` não a lista); a lata do repo já é
+arte original gerada por `tools/gerar_sprite_lata.py`.
 Lembrete: no PowerShell o stderr do `git push` aparece como
 `NativeCommandError` mesmo quando o push dá certo — conferir com
 `git status`/`git log` em vez de confiar no "erro".
+
+**Header novo da casca + loja em página própria + créditos (31/12/2026, 3ª
+leva do dia — tarde):** trabalho de estrutura/UI desta sessão. O código (header,
+loja separada, créditos, lata, F6c/admin do outro chat) foi tudo commitado no
+**`06440a1` (31/12 01:21)**; os docs do outro chat (seção Idioma/SFX/Git +
+CONVERSAS chat 3) entraram no **`78392e3` (14:44)** e ambos já estão no
+`origin/main` (conferido: `origin/main` == `78392e3`). A mensagem do `06440a1`
+cita F6b/F6c/legends/admin mas **não** o header/loja separada/créditos/lata,
+que também estão no pacote. Esta seção e a seção "chat atual (4)" do CONVERSAS
+foram escritas **depois** do `78392e3`, a pedido do dono, e seguem sem commit
+até ele mandar.
+
+- **Cabeçalho do `jogar.html` refeito no sketch do dono (31/12):**
+  - Linha superior `.topo-linha`: logo (volta à home) + `.topo-controles` com
+    **switch segmentado `#grupo-solo`/`#grupo-bots`** (`aria-pressed`),
+    **dropdown de idioma** (`#botao-idioma-menu` + `#menu-idioma` +
+    `[data-idioma-opcao]`, `instalarMenuIdioma()` em `idioma.js`; fecha em
+    clique fora/Esc e atualiza `#idioma-codigo`), **chip de moedas**
+    `#topo-carteira` (link para `loja.html`, title pela chave `lojaSecao`) e
+    **chip de perfil** `#topo-perfil` (link `index.html#perfil`;
+    `inicializarChipPerfil()` em `main.js` usa o avatar equipado ou a inicial
+    do nome com cor HSL estável).
+  - Abas divididas em **duas navs**: `#abas-solo` = Clássico/P×B/Chefão;
+    `#abas-bots` = Treinamento/Campanha/Duelos. **Duelos é
+    `<span class="aba-bloqueada" aria-disabled="true">`** com tooltip da F7
+    (não é link). O switch é deduzido do modo pela URL via `GRUPOS_MODO`
+    (`solo/vs/chefe` → Solo; `treino/campanha` → Bots); clicar no outro grupo
+    **navega** para a primeira aba dele (`jogar.html` ou
+    `jogar.html?aba=treino`); grupo ativo não recarrega.
+  - `atualizarCarteira()` agora escreve em `#stat-carteira` (painel) **e**
+    `#topo-carteira`. Chaves i18n novas PT/EN: `abaClassico`, `abaPxB`,
+    `abaTreinoCurto`, `abaDuelos`/`abaDuelosTitulo`, `grupoSolo`, `grupoBots`,
+    `grupoModosRotulo`, `idiomaRotulo`, `perfilAtalho`.
+  - CSS mobile `≤700px`: controles compactos (`flex-wrap: nowrap`, chips
+    38–40 px). Validado em iframe 390×844 (mesma origem): `scrollWidth` 375,
+    sem overflow horizontal, chips numa fileira só (a 1ª versão quebrou o
+    perfil para a 3ª linha; reduzir paddings/fonts resolveu). **Não substitui
+    o teste no Redmi de verdade.**
+- **Loja saiu da home:** agora é **`loja.html` + `src/loja.js`** (lógica
+  movida de `home.js`/seção da home); a `index.html` ganhou o atalho
+  `#botao-loja` (link `<a href="loja.html">`) no topo, entre carteira e idioma,
+  e a seção da loja foi removida de lá. O botão simples
+  `#botao-idioma`/`instalarBotaoIdioma()` segue na home e na loja; o dropdown
+  existe só no `jogar.html`. `tools/publicar.py` inclui `loja.html` no grafo,
+  nos arquivos fixos e no `_headers`.
+- **Créditos/licenças:** nova seção `#creditos` na `index.html` (11 itens; o
+  texto real fica em `creditosHtml` PT/EN no `idioma.js` — o HTML está em EN
+  como fallback), com sapo Admurin, tronco Haven-Aqua, ímã
+  Collaborapix/Vecteezy (atribuição obrigatória) e a lata declarada arte
+  própria. O rodapé ganhou link `#creditos`.
+- **Lata sem licença:** o `trash_sprite.png` do Vecteezy Pro baixado sem Pro
+  pelo dono foi substituído por **arte original 22×32** gerada por
+  `tools/gerar_sprite_lata.py` (157 bytes no commit; o antigo tinha 342). O
+  original foi quarentenado em `assets/_baixados_sem_licenca/` (fora da
+  allowlist); **no momento deste registro (31/12) essa pasta não existe mais
+  no disco** — era untracked e nunca foi commitada; se o original for
+  necessário, só no download/backup do dono.
+- **Verificação final desta sessão (reconfirmada ao escrever este handoff):**
+  `node --test` **120/120**; navegador sem erros em solo/vs/chefe/treino/
+  campanha, dropdown PT↔EN, home e loja (15 itens). `dist/` rebuildada agora:
+  **66 arquivos do grafo + `.nojekyll` + `_headers` = 68 arquivos no disco,
+  767.211 bytes (~749 KB)**; `dist/loja.html` e os 8 NPCs presentes;
+  `dist/genomas/` contém só `campanha/` (legends fora, decisão do
+  `06440a1`).
+- **Pendências que esta sessão deixou:**
+  1. Validação do dono no **Redmi Note 14** (toque no switch, dropdown, abas
+     arrastáveis) — o iframe 390 px simula largura, não toque/GPU.
+  2. Este complemento de docs (esta seção do HANDOFF + a seção "chat atual (4)"
+     do CONVERSAS) ficou **sem commit**; código e docs anteriores já estão no
+     `origin/main` (`06440a1`, `78392e3`). Se o outro chat commitar antes,
+     conferir `git pull --rebase` (os docs são os únicos arquivos em disputa).
+  3. `PLANOS.md` com textos defasados (não editado porque o pedido foi só docs
+     de conversa): F6b (linha ~312) ainda diz "UI na home (seção Loja)" —
+     agora é `loja.html`; título da F6d (linha ~336) ainda diz "F6b/F6c
+     seguem pendentes" (ambas ✅); F6c (linha ~327) ainda cita "Legend of Speed
+     da casa" no seletor (só com `?debug` após o `06440a1`); o checkbox de
+     créditos da F5 (linha ~281) segue `[ ]` embora `#creditos` exista e vá
+     para a `dist/`.
+  4. **Netlify:** arrastar a `dist/` atual (nunca a raiz do repo) no
+     `app.netlify.com/drop`; a dist já reflete o HEAD.
+  5. **Tronco `log.png`:** permissão da Haven-Aqua segue pendente; se for
+     negada ou não responder, substituir por arte original como foi feito com
+     a lata.
+  6. **F7:** recomendação desta sessão = **Supabase** (Postgres + Auth
+     Google/GitHub) acessado **exclusivamente por Netlify Functions** rodando o
+     mesmo JS do core (chave não vaza, anti-cheat no servidor, sem dependência
+     no front; free tier pausa após ~7 dias inativo). O dono **não bateu o
+     martelo**; o PLANOS segue com "Netlify Functions/Node + banco" genérico.
+  7. Servidor: `python servir.py` na 8000 foi reaberto ao atualizar estes docs
+     (a porta estava livre); se cair de novo, checar listener zumbi
+     (`Get-NetTCPConnection -LocalPort 8000`) antes de subir outro.
+
+**F7a+F7b — nuvem Supabase e duelo no servidor (31/12/2026→01/01/2027, decisão
+do dono):** o backend da F7 é **Supabase** (decisão do dono; a menção antiga a
+Netlify Functions no PLANOS foi sobrescrita na bullet da F7a). **Sem
+dependência nova** (regra 6): `src/core/nuvem.js` fala com PostgREST/GoTrue por
+fetch puro; a publishable key mora em `NUVEM` no `src/config.js` (pública por
+design — quem limita é o RLS) e a service_role só existe dentro da Edge
+Function. `docs/supabase/schema.sql` (rodado pelo dono no SQL Editor):
+`perfis_nuvem`, `bots_nuvem`, `duelos`, `elo_historico` + RLS dono-só-dono +
+view `ranking_publico` (id/nome/avatar/elo — **moedas não são dado público**;
+a 1ª política abria a linha inteira e o smoke pegou, corrigida; `create or
+replace view` não muda lista de colunas, então é drop+create). Login convidado
+= Anonymous sign-in do Supabase (o 422 `anonymous_provider_disabled` era toggle
+não salvo). Home: botão "☁ Sincronizar" (`sincronizarPerfil`: 1º acesso sobe o
+local; depois a nuvem manda em moedas/identidade e bots locais copiam para
+slots vazios) + seção de duelos (ranking ao vivo, desafio, resultado com
+rounds e delta de elo) + **desafio por link** `?duelo=<id>` com banner
+"Aceitar duelo". **F7b servidor:** Edge Function `validar-duelo` (deploy Via
+Editor): bearer validado no GoTrue, máx. 3 duelos/par/dia, genomas lidos com
+service_role (o rival usa o 1º bot dele — quem desafia não escolhe), 3
+corridas headless com o **mesmo core do site** (`tools/gerar_edge_duelo.mjs`
+empacota config/sorteio/rede/genoma/mundo/avaliar + handler num arquivo único;
+`testes/edge-duelo.test.js` prova o bundle bit a bit igual aos módulos),
+**seeds sorteadas no servidor** (contrato), desempate por round (meta → menor
+tick; senão maior distância; igual não pontua), elo fixo +30/−20 (empate no
+confronto não mexe), grava `duelos` + `elo_historico`. **Armadilhas novas:**
+chaves novas (`sb_secret_`/`sb_publishable_`) só autenticam no Kong se a chave
+de serviço vai **também no header `apikey`** (só Bearer dava 401); os nomes de
+env seguem os antigos (`SUPABASE_SERVICE_ROLE_KEY`/`SUPABASE_ANON_KEY`) com
+valores novos — o handler aceita ambos; `browser`/fetch sem token leva 401 do
+Kong antes do handler. **Verificação ao vivo:** smoke node (duelo 3×0, elo
+130/80 no banco, RLS de participante) e navegador (sync, lista de rivais,
+duelo +30, banner do link + aceite com seeds do servidor). **137/137 testes**,
+paridade 274/274. Commits: `1b9510b` (F7a), `8a232e3` (F7b servidor) e o
+seguinte (F7b cliente). **F7 em aberto:** login social Google/GitHub,
+username único (edição 1×), página completa do ranking com W/L (F7c), corrida
+5+ bots. Dados de teste no banco (SmokeTest/Duelista*/convidados do browser)
+podem ser apagados em Authentication → Users (cascata limpa o resto).
