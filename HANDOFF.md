@@ -1088,3 +1088,10 @@ seguinte (F7b cliente). **F7 em aberto:** login social Google/GitHub,
 username único (edição 1×), página completa do ranking com W/L (F7c), corrida
 5+ bots. Dados de teste no banco (SmokeTest/Duelista*/convidados do browser)
 podem ser apagados em Authentication → Users (cascata limpa o resto).
+- **Ajuste 01/01 (pedido do dono):** os duelos ganharam **aba própria no
+  `jogar.html`** (`?aba=duelos`, no grupo "com bots", ao lado de Treino e
+  Campanha); a home ficou só com o card (link) e o ☁ sync do perfil. A lógica
+  de tela saiu do `home.js` para `src/duelo-ui.js` (`instalarAbaDuelos`,
+  carregada sob demanda pelo `main.js`); o link de desafio agora é
+  `jogar.html?aba=duelos&duelo=<id>`, com banner de aceite na própria aba.
+  Verificado no navegador (lista, aceite do link, elo 160→190).

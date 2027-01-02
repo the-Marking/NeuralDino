@@ -1,11 +1,11 @@
 // src/home.js
 // Página inicial (F6d, antecipada por decisão do dono em 29/12/2026):
 // hero + cards de modos + como funciona + perfil (carteira, nome, slots,
-// export/import) + ranking placeholder. Só ESTRUTURA e dados — o visual
-// final (identidade, layout refinado) mora no chat de UI/publicação.
+// export/import, sync com a nuvem) + créditos. Só ESTRUTURA e dados — o
+// visual final (identidade, layout refinado) mora no chat de UI/publicação.
 //
-// Os cards de modo linkam para o que existe: campanha (F6c) e duelo online
-// (F7b, âncora na seção #duelos da própria home). Nada de "em breve" vivo.
+// Os duelos ranqueados (F7b) NÃO vivem aqui: têm aba própria no jogar.html
+// (`?aba=duelos`, módulo `src/duelo-ui.js`). A home só linka o card.
 
 import { aplicarTextosEstaticos, instalarBotaoIdioma, t } from './idioma.js';
 import {
@@ -16,7 +16,6 @@ import {
   cosmeticoEquipado,
 } from './core/perfil.js';
 import { nuvem, sincronizarPerfil } from './core/nuvem.js';
-import { desafiarNuvem, resumirConfronto, codigoErroDuelo } from './core/duelo.js';
 
 aplicarTextosEstaticos();
 instalarBotaoIdioma();
@@ -134,6 +133,8 @@ atualizarHome();
 // ------------------------------------------------------------- nuvem F7a --
 // Sync convidado: 1º acesso sobe o local inteiro; depois a nuvem é a fonte
 // da verdade (moedas/identidade) e bots locais copiam p/ slots vazios.
+// A aba de duelos (jogar.html?aba=duelos) também sobe os bots ao desafiar,
+// então sincronizar aqui é opcional — é o botão "mostrar estado da nuvem".
 const elNuvemStatus = document.getElementById('home-nuvem-status');
 function statusNuvem(texto) {
   if (!elNuvemStatus) return;
@@ -159,7 +160,6 @@ document.getElementById('home-nuvem-sync')?.addEventListener('click', async (ev)
     perfil = r.perfil;
     salvarPerfil(perfil); // grava o flag `nuvem`/merge também no 1º acesso
     atualizarHome();
-    popularMeusBots(); // slots podem ter mudado após o merge
     statusNuvem(r.origem === 'subiu-local' ? t('nuvemSubiu') : t('nuvemMesclou'));
   } catch (e) {
     console.warn(`Nuvem: ${e.message}`);
@@ -174,204 +174,6 @@ nuvem.sessaoAtiva().then((s) => {
   if (s) statusNuvem(t('nuvemConectado'));
 });
 
-// ------------------------------------------------------ duelos ranqueados --
-// F7b: a lista de rivais é a view `ranking_publico` (id/nome/avatar/elo); o
-// duelo em si roda NA Edge Function `validar-duelo` (3 corridas headless no
-// servidor, elo fixo +30/−20). Aqui só orquestra sessão, upload dos bots e a
-// tradução do resultado para a tela.
-const elRanking = document.getElementById('duelos-ranking');
-const elSelBotDuelo = document.getElementById('duelos-bot');
-const elDuelosStatus = document.getElementById('duelos-status');
-const elResultado = document.getElementById('duelos-resultado');
-const ERRO_DUELO_I18N = {
-  'limite-diario-do-par': 'duelErrLimite',
-  'bot-nao-encontrado': 'duelErrBot',
-  'duelo-consigo-mesmo': 'duelErrSiMesmo',
-  'nao-autenticado': 'duelErrAuth',
-  'pedido-invalido': 'duelErrPedido',
-  'erro-generico': 'duelErrGenerico',
-};
-
-function statusDuelos(texto) {
-  if (!elDuelosStatus) return;
-  elDuelosStatus.hidden = !texto;
-  elDuelosStatus.textContent = texto || '';
-}
-
-function popularMeusBots() {
-  if (!elSelBotDuelo) return;
-  elSelBotDuelo.innerHTML = '';
-  perfil.slots.forEach((slot, i) => {
-    if (!slot?.genoma) return;
-    const op = document.createElement('option');
-    op.value = String(i);
-    op.textContent = `${slot.nome} (${t('slotRotulo')} ${i + 1})`;
-    elSelBotDuelo.appendChild(op);
-  });
-  elSelBotDuelo.disabled = elSelBotDuelo.options.length === 0;
-}
-
-let sessaoDuelos = null;
-async function garantirSessao() {
-  sessaoDuelos = sessaoDuelos ?? (await nuvem.entrar());
-  return sessaoDuelos;
-}
-
-async function listarRivais() {
-  const s = await garantirSessao();
-  const linhas =
-    (await nuvem.rest('ranking_publico', {
-      sessao: s,
-      consulta: '?select=id,nome_exibicao,avatar,elo&limit=20',
-    })) ?? [];
-  if (!elRanking) return;
-  elRanking.innerHTML = '';
-  if (linhas.length === 0) {
-    statusDuelos(t('duelosVazio'));
-    return;
-  }
-  const cab = document.createElement('tr');
-  cab.innerHTML = `<th>#</th><th></th><th></th><th>${t('duelosElo')}</th><th></th>`;
-  elRanking.appendChild(cab);
-  linhas.forEach((l, i) => {
-    const tr = document.createElement('tr');
-    const tdPos = document.createElement('td');
-    tdPos.textContent = String(i + 1);
-    const tdNome = document.createElement('td');
-    tdNome.textContent = l.nome_exibicao || t('duelosSemNome');
-    const tdAvatar = document.createElement('td');
-    tdAvatar.textContent = l.avatar?.avatar?.valor ?? '';
-    const tdElo = document.createElement('td');
-    tdElo.textContent = String(l.elo);
-    const tdAcao = document.createElement('td');
-    if (l.id !== s.usuario) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.textContent = t('duelosDesafiar');
-      btn.addEventListener('click', () => desafiarRival(l));
-      tdAcao.appendChild(btn);
-    }
-    tr.append(tdPos, tdNome, tdAvatar, tdElo, tdAcao);
-    elRanking.appendChild(tr);
-  });
-}
-
-function mostrarResultado(r) {
-  if (!elResultado) return;
-  elResultado.hidden = false;
-  elResultado.innerHTML = '';
-  const titulo = document.createElement('p');
-  titulo.innerHTML = `<b>${t(r.resultado === 'vitoria' ? 'dueloVenceu' : r.resultado === 'derrota' ? 'dueloPerdeu' : 'dueloEmpatou')}</b> ` +
-    `${r.vitoriasEu}×${r.vitoriasRival} · ${t('duelosElo')} ${r.eloNovoEu} (${r.deltaEloEu >= 0 ? '+' : ''}${r.deltaEloEu})`;
-  elResultado.appendChild(titulo);
-  const tabela = document.createElement('table');
-  const cab = document.createElement('tr');
-  cab.innerHTML = `<th>${t('duelosRound')}</th><th>seed</th><th></th><th></th>`;
-  tabela.appendChild(cab);
-  r.rounds.forEach((rd, i) => {
-    const tr = document.createElement('tr');
-    const c1 = document.createElement('td');
-    c1.textContent = String(i + 1);
-    const c2 = document.createElement('td');
-    c2.textContent = String(rd.seed);
-    const c3 = document.createElement('td');
-    c3.textContent = `${rd.distEu}px${rd.chegouEu ? ' ✓' : ''}`;
-    const c4 = document.createElement('td');
-    c4.textContent = `${rd.distRival}px${rd.chegouRival ? ' ✓' : ''}`;
-    const c5 = document.createElement('td');
-    c5.textContent = rd.vencedor === 'eu' ? '🏁' : rd.vencedor === 'rival' ? '—' : '=';
-    tr.append(c1, c2, c3, c4, c5);
-    tabela.appendChild(tr);
-  });
-  elResultado.appendChild(tabela);
-}
-
-async function desafiarRival(rival) {
-  try {
-    if (!elSelBotDuelo || elSelBotDuelo.options.length === 0) {
-      statusDuelos(t('duelosSemBot'));
-      return;
-    }
-    const s = await garantirSessao();
-    statusDuelos(t('duelosSync'));
-    // o servidor lê os genomas da nuvem: garante que o slot escolhido subiu
-    await nuvem.subirPerfil(carregarPerfil(), s);
-    statusDuelos(t('duelosRodando'));
-    const eloAntes = perfil.elo ?? 100;
-    const resposta = await desafiarNuvem(s, {
-      desafiado: rival.id,
-      slotA: Number(elSelBotDuelo.value || 0),
-    });
-    const r = resumirConfronto(resposta, { idEu: s.usuario, idRival: rival.id, eloAntesEu: eloAntes });
-    perfil.elo = r.eloNovoEu;
-    salvarPerfil(perfil);
-    mostrarResultado(r);
-    statusDuelos('');
-    await listarRivais(); // elo novo na lista
-  } catch (e) {
-    console.warn(`Duelo: ${e.message}`);
-    statusDuelos(t('duelosErro') + t(ERRO_DUELO_I18N[codigoErroDuelo(e.message)] ?? 'duelErrGenerico'));
-  }
-}
-
-document.getElementById('duelos-atualizar')?.addEventListener('click', () => {
-  popularMeusBots();
-  listarRivais().catch((e) => statusDuelos(t('duelosErro') + t('duelErrGenerico')));
-});
-popularMeusBots();
-
-// ------------------------------------------------- desafio por link (F7b) --
-// O contrato pede link/código em vez de fila automática: quem gera copia
-// `index.html?duelo=<id>`; quem abre vê o banner e **aceita** — aceitar é só
-// chamar a mesma função contra o id do link (o aceitante vira o jogador A).
-const paramsHome = new URLSearchParams(window.location.search);
-const idDesafioLink = paramsHome.get('duelo');
-const elLinkBar = document.getElementById('duelos-link-bar');
-
-document.getElementById('duelos-link')?.addEventListener('click', async () => {
-  try {
-    const s = await garantirSessao();
-    await navigator.clipboard.writeText(`${location.origin}${location.pathname}?duelo=${s.usuario}`);
-    statusDuelos(t('dueloLinkCopiado'));
-  } catch (e) {
-    console.warn(`Link de desafio: ${e.message}`);
-    statusDuelos(t('duelosErro') + t('duelErrGenerico'));
-  }
-});
-
-if (idDesafioLink) {
-  garantirSessao()
-    .then((s) =>
-      nuvem.rest('ranking_publico', {
-        sessao: s,
-        consulta: `?select=id,nome_exibicao,elo&id=eq.${idDesafioLink}`,
-      }),
-    )
-    .then((linhas) => {
-      if (!elLinkBar) return;
-      const rival = linhas?.[0];
-      elLinkBar.hidden = false;
-      elLinkBar.textContent = '';
-      if (!rival) {
-        elLinkBar.textContent = t('dueloLinkInvalido');
-        return;
-      }
-      const span = document.createElement('span');
-      span.textContent = `${t('dueloLinkAlvo')} ${rival.nome_exibicao || t('duelosSemNome')} (${t('duelosElo')} ${rival.elo})`;
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.textContent = t('dueloLinkAceitar');
-      btn.addEventListener('click', () => {
-        elLinkBar.hidden = true;
-        desafiarRival(rival);
-      });
-      elLinkBar.append(span, btn);
-    })
-    .catch(() => {
-      // sem nuvem/sem sessão: a home segue normal, o banner some
-    });
-}
-
 // depuração/verificação (console do navegador)
 window.__home = () => ({
   nome: perfil.nome,
@@ -379,6 +181,4 @@ window.__home = () => ({
   slotsOcupados: perfil.slots.filter(Boolean).length,
   slotsTotal: perfil.slots.length,
   nuvem: elNuvemStatus?.hidden ? null : elNuvemStatus?.textContent,
-  duelos: elDuelosStatus?.hidden ? null : elDuelosStatus?.textContent,
-  rivais: elRanking ? elRanking.querySelectorAll('tr').length - 1 : 0,
 });

@@ -648,6 +648,11 @@
       }
       .campanha-nivel.atual { border-color: var(--ouro); color: var(--tinta); }
       .campanha-progresso { color: var(--tinta-suave); font-size: 13px; }
+      .duelos-acoes { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
+      #duelos-ranking { border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+      #duelos-ranking td, #duelos-ranking th { border: 1px solid var(--borda); padding: 4px 10px; text-align: left; }
+      #duelos-resultado table { border-collapse: collapse; font-size: 12px; margin-top: 6px; }
+      #duelos-resultado td, #duelos-resultado th { border: 1px solid var(--borda); padding: 3px 8px; }
 
       .paineis { display: flex; flex-wrap: wrap; gap: 14px; }
       .paineis section {
@@ -718,8 +723,8 @@
       <nav class="abas" id="abas-bots" aria-label="Dino IA modes" data-i18n-aria="navModos" hidden>
         <a href="jogar.html?aba=treino" data-aba="treino" data-i18n="abaTreinoCurto">Training</a>
         <a href="jogar.html?aba=campanha" data-aba="campanha" data-i18n="abaCampanha">Campaign</a>
-        <span class="aba-bloqueada" data-aba="duelos" aria-disabled="true"
-              data-i18n="abaDuelos" data-i18n-title="abaDuelosTitulo" title="Online duels arrive in F7">Duels</span>
+        <a href="jogar.html?aba=duelos" data-aba="duelos" data-i18n="abaDuelos"
+           data-i18n-title="abaDuelosTitulo" title="Cloud ranked duels">Duels</a>
       </nav>
     </header>
 
@@ -849,6 +854,26 @@
           </label>
           <p id="campanha-aviso" class="campanha-progresso" hidden></p>
           <ol id="campanha-niveis" class="campanha-niveis"></ol>
+        </div>
+      </section>
+
+      <!-- ===== ABA: DUELOS ONLINE (F7b) ===== -->
+      <section id="secao-duelos" aria-label="Ranked duels" data-i18n-aria="duelosSecao" hidden>
+        <div class="cartao">
+          <h2 data-i18n="duelosTitulo">Ranked duels (cloud)</h2>
+          <p data-i18n="duelosDesc">Best of 3 headless races on the server against another player's bot: fixed elo (+30/−20), max 3 duels per pair per day. Your bot must be in the cloud — the tab uploads it when you challenge.</p>
+          <label class="campanha-bot">
+            <span data-i18n="duelosMeuBot">Your bot</span>
+            <select id="duelos-bot"></select>
+          </label>
+          <div class="duelos-acoes">
+            <button type="button" id="duelos-atualizar" data-i18n="duelosAtualizar">List opponents</button>
+            <button type="button" id="duelos-link" data-i18n="dueloLinkGerar">Generate challenge link</button>
+          </div>
+          <p class="campanha-progresso" id="duelos-link-bar" hidden></p>
+          <table id="duelos-ranking"></table>
+          <p class="campanha-progresso" id="duelos-status" hidden></p>
+          <div id="duelos-resultado" hidden></div>
         </div>
       </section>
 

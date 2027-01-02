@@ -18,6 +18,7 @@
 import { aplicarTextosEstaticos, instalarBotaoIdioma, instalarMenuIdioma, t } from './idioma.js';
 import { CAMPANHA } from './config.js';
 import { instalarBotaoSom } from './audio.js';
+import { instalarAbaDuelos } from './duelo-ui.js';
 import {
   carregarPerfil,
   salvarPerfil,
@@ -55,7 +56,18 @@ instalarBotaoSom();
 const modoDebug = params.has('debug');
 const modoTreino = params.get('aba') === 'treino';
 const modoCampanha = params.get('aba') === 'campanha';
-const modo = modoTreino ? 'treino' : modoCampanha ? 'campanha' : querVS ? 'vs' : querChefe ? 'chefe' : 'solo';
+const modoDuelos = params.get('aba') === 'duelos';
+const modo = modoTreino
+  ? 'treino'
+  : modoCampanha
+    ? 'campanha'
+    : modoDuelos
+      ? 'duelos'
+      : querVS
+        ? 'vs'
+        : querChefe
+          ? 'chefe'
+          : 'solo';
 document.body.dataset.modo = modo;
 
 // marca a aba atual (acessibilidade: tela leitora anuncia "página atual")
@@ -72,7 +84,7 @@ for (const aba of document.querySelectorAll('[data-aba]')) {
 // ---------------------------------------------------------------------------
 const GRUPOS_MODO = {
   solo: { modos: ['solo', 'vs', 'chefe'], primeiraUrl: 'jogar.html' },
-  bots: { modos: ['treino', 'campanha'], primeiraUrl: 'jogar.html?aba=treino' },
+  bots: { modos: ['treino', 'campanha', 'duelos'], primeiraUrl: 'jogar.html?aba=treino' },
 };
 const grupoAtual = GRUPOS_MODO.bots.modos.includes(modo) ? 'bots' : 'solo';
 
@@ -511,6 +523,13 @@ function renderizarEscada() {
   }
 }
 
+async function iniciarDuelos() {
+  document.getElementById('secao-jogo').hidden = true;
+  document.getElementById('secao-duelos').hidden = false;
+  instalarAbaDuelos();
+  console.log('Dino IA — F7b: duelos ranqueados na nuvem. Liste rivais ou gere um link de desafio.');
+}
+
 async function iniciarCampanha() {
   document.getElementById('secao-jogo').hidden = true;
   document.getElementById('secao-campanha').hidden = false;
@@ -545,4 +564,11 @@ async function iniciarCampanha() {
 atualizarCarteira();
 inicializarChipPerfil();
 
-(modoTreino ? iniciarTreino() : modoCampanha ? iniciarCampanha() : iniciarJogo()).catch((e) => console.error(e));
+(modoTreino
+  ? iniciarTreino()
+  : modoCampanha
+    ? iniciarCampanha()
+    : modoDuelos
+      ? iniciarDuelos()
+      : iniciarJogo()
+).catch((e) => console.error(e));
