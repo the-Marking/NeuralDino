@@ -390,7 +390,7 @@ export const MOEDA = {
 // ---------------------------------------------------------------------------
 export const ECONOMIA = {
   moedasIniciais: 10, // conta nova (perfil novo no navegador)
-  geracoesBoasVindas: 5, // primeiro treino de cada perfil: até 5 gerações grátis
+  geracoesBoasVindas: 50, // primeiro treino de cada perfil: até 50 gerações grátis (decisão do dono, 01/01/2027)
   custoPorGeracao: 1, // moedas por geração treinada no navegador
 
   // treino pago em bloco adiantado: escolhe, paga na hora, roda até o fim

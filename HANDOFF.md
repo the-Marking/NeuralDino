@@ -1095,3 +1095,18 @@ podem ser apagados em Authentication → Users (cascata limpa o resto).
   carregada sob demanda pelo `main.js`); o link de desafio agora é
   `jogar.html?aba=duelos&duelo=<id>`, com banner de aceite na própria aba.
   Verificado no navegador (lista, aceite do link, elo 160→190).
+
+**Ajustes de treino a pedido do dono (01/01/2027):** (1) **boas-vindas = 50
+gerações grátis** (`ECONOMIA.geracoesBoasVindas`, textos PT/EN e card da home
+atualizados); (2) **canvas do treino ao lado do setup** (`.treino-lado` em
+grid `1fr auto` no `jogar.html` — com o setup escondido a coluna colapsa e o
+canvas volta a ocupar tudo; no celular empilha); (3) **fim do botão separado
+de salvar**: o slot de destino é escolhido no setup ANTES de começar
+(`#treino-slot`, default = 1º livre) e o campeão é **salvo automaticamente**
+quando o bloco de gerações acaba ou quando se pede "novo treino" com campeão
+vivo (`autoSalvarCampeao` no `treino-ui.js`, uma vez por trecho — estender
+rearma); o `<details id="salvar-campeao">` saiu do HTML. Verificado no
+navegador: layout lado a lado (canvas 464px + setup 400px), boas-vindas de 50
+gerações com pop 10 em turbo e aviso "Campeão salvo automaticamente no slot 1"
+com o bot `Campeão g34` no perfil. **137/137 testes**, paridade 278/278,
+`dist/` regerado.

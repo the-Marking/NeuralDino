@@ -11,7 +11,7 @@
 //
 // Economia (F6a): 1 moeda por geração, paga em BLOCO adiantado (50/100/300,
 // extensível). Sem saldo, o treino não começa. A conta nova tem um treino de
-// boas-vindas de até 5 gerações grátis. O CLI continua grátis (dev).
+// boas-vindas de até 50 gerações grátis (ECONOMIA.geracoesBoasVindas). O CLI continua grátis (dev).
 
 import { SENSORES, CHEFE, ECONOMIA } from './config.js';
 import { criarMotorTreino } from './core/treino.js';
@@ -88,11 +88,9 @@ export async function criarTreinoVisual(el) {
   const botaoBoasVindas = document.getElementById('treino-boas-vindas');
   const linhaMutacao = document.getElementById('linha-mutacao');
   const linhaSigma = document.getElementById('linha-sigma');
-  const detalheSalvar = document.getElementById('salvar-campeao');
-  const nomeInput = document.getElementById('slot-nome');
-  const destinoSelect = document.getElementById('slot-destino');
-  const botaoSalvarSlot = document.getElementById('slot-salvar');
-  const avisoSlot = document.getElementById('slot-aviso');
+  const slotTreinoSelect = document.getElementById('treino-slot');
+  const avisoAutoSave = document.getElementById('treino-salvo-aviso');
+  let campeaoSalvoNaRodada = false; // auto-save uma vez por trecho pago
 
   /** Nome curto do modo atual (para salvar no slot e rotular a origem). */
   const nomeModoAtual = () => (chefe ? 'chefe' : corrida ? 'corrida' : 'classico');
@@ -146,6 +144,7 @@ export async function criarTreinoVisual(el) {
     perfil = carregarPerfil(); // carteira sempre fresca
     montarOrigem();
     montarBlocos();
+    montarSlotDestino();
     atualizarSetup();
     setup.hidden = false;
     professor.refrescar(); // carteira/slots do Teacher sempre frescos no setup
@@ -256,7 +255,7 @@ export async function criarTreinoVisual(el) {
     console.log(`Dino IA — treino estendido: +${bloco} gerações (carteira: ${perfil.moedas}).`);
   }
 
-  /** Treino de boas-vindas: 5 gerações grátis, uma vez por perfil. */
+  /** Treino de boas-vindas: gerações grátis uma vez por perfil (config). */
   function usarBoasVindas() {
     if (perfil.treinoBoasVindasUsado) return;
     perfil.treinoBoasVindasUsado = true;
@@ -267,30 +266,37 @@ export async function criarTreinoVisual(el) {
     console.log(`Dino IA — treino de boas-vindas: ${ECONOMIA.geracoesBoasVindas} gerações grátis.`);
   }
 
-  // ---------- salvar campeão em slot (F6a) ----------
-  /** Popula o formulário de salvar (nome default + slots livres/ocupados). */
-  function montarSalvarCampeao() {
-    if (!detalheSalvar) return;
-    nomeInput.value = `Campeão g${motor?.recorde?.geracao ?? 1}`;
-    destinoSelect.innerHTML = '';
+  // ---------- campeão: slot escolhido ANTES, auto-save no fim (01/01/2027) ----------
+  /** Popula o select de slot destino no setup (default: primeiro livre). */
+  function montarSlotDestino() {
+    if (!slotTreinoSelect) return;
+    const atual = slotTreinoSelect.value;
+    slotTreinoSelect.innerHTML = '';
     for (const [i, slot] of perfil.slots.entries()) {
       const opcao = document.createElement('option');
       opcao.value = String(i);
       opcao.textContent = slot
         ? `${t('slotRotulo')} ${i + 1} — ${slot.nome} (${t('substituirRotulo')})`
         : `${t('slotRotulo')} ${i + 1} — ${t('slotLivreRotulo')}`;
-      destinoSelect.appendChild(opcao);
+      slotTreinoSelect.appendChild(opcao);
     }
-    // default: primeiro slot livre
     const livre = perfil.slots.findIndex((s) => s === null);
-    destinoSelect.value = String(livre === -1 ? perfil.slots.length - 1 : livre);
-    if (avisoSlot) avisoSlot.hidden = true;
+    const padrao = String(livre === -1 ? perfil.slots.length - 1 : livre);
+    slotTreinoSelect.value = [...slotTreinoSelect.options].some((o) => o.value === atual) ? atual : padrao;
   }
 
-  function salvarCampeaoNoSlot() {
-    if (!motor?.recorde?.genoma) return;
+  /**
+   * Auto-save do campeão no slot escolhido no setup. Dispara quando o bloco
+   * de gerações acaba e quando o dono pede "novo treino" com campeão vivo —
+   * uma vez por trecho (estender e melhorar rearma pelo `retomar()`).
+   */
+  function autoSalvarCampeao() {
+    if (!motor?.recorde?.genoma || campeaoSalvoNaRodada) return;
+    if (!slotTreinoSelect) return;
     perfil = carregarPerfil();
-    const indice = Number(destinoSelect.value);
+    const indice = Number(slotTreinoSelect.value);
+    // slot ocupado mantém o nome (substituição); livre ganha nome do campeão
+    const nome = perfil.slots[indice]?.nome || `Campeão g${motor.recorde.geracao}`;
     const meta = {
       geracao: motor.recorde.geracao,
       fitness: motor.recorde.fitness,
@@ -299,22 +305,24 @@ export async function criarTreinoVisual(el) {
     };
     try {
       salvarBotEmSlot(perfil, indice, {
-        nome: nomeInput.value,
+        nome,
         modo: nomeModoAtual(),
         genoma: paraJson(motor.recorde.genoma, meta),
       });
       salvarPerfil(perfil);
-      if (avisoSlot) {
-        avisoSlot.hidden = false;
-        avisoSlot.textContent = `${t('slotSalvoAviso')} ${indice + 1} (${perfil.slots[indice].nome}).`;
+      campeaoSalvoNaRodada = true;
+      if (avisoAutoSave) {
+        avisoAutoSave.hidden = false;
+        avisoAutoSave.textContent = t('treinoSalvoAviso').replace('{n}', String(indice + 1));
       }
-      // setup aberto? o bot novo já pode ser origem de um próximo treino
-      if (setup && !setup.hidden) montarOrigem();
-      console.log(`Dino IA — campeão salvo no slot ${indice + 1}.`);
+      // o bot novo já pode ser origem de um próximo treino / destino visível
+      montarOrigem();
+      montarSlotDestino();
+      console.log(`Dino IA — campeão salvo automaticamente no slot ${indice + 1}.`);
     } catch (e) {
-      if (avisoSlot) {
-        avisoSlot.hidden = false;
-        avisoSlot.textContent = e.message;
+      if (avisoAutoSave) {
+        avisoAutoSave.hidden = false;
+        avisoAutoSave.textContent = e.message;
       }
     }
   }
@@ -479,6 +487,7 @@ export async function criarTreinoVisual(el) {
             if (orcamento <= 0) {
               rodando = false; // bloco acabou: pausa e oferece estender
               botaoPausar.textContent = t('pausarRotulo');
+              autoSalvarCampeao(); // campeão vai sozinho pro slot escolhido
               abrirSetup();
             }
           }
@@ -502,6 +511,7 @@ export async function criarTreinoVisual(el) {
   /** Retoma o treino vindo dos fluxos do setup (rótulo do botão junto). */
   function retomar() {
     rodando = true;
+    campeaoSalvoNaRodada = false; // trecho novo: o fim dele salva de novo
     botaoPausar.textContent = t('pausarRotulo');
     fecharSetup();
     acumulado = 0;
@@ -554,6 +564,7 @@ export async function criarTreinoVisual(el) {
     if (orcamento <= 0) {
       rodando = false;
       botaoPausar.textContent = t('pausarRotulo');
+      autoSalvarCampeao();
       abrirSetup();
     }
   });
@@ -574,6 +585,7 @@ export async function criarTreinoVisual(el) {
   botaoReiniciar.addEventListener('click', () => {
     // "novo treino" agora é: abrir o setup e escolher origem/bloco
     rodando = false;
+    autoSalvarCampeao(); // não joga fora o campeão da rodada que está morrendo
     perfil = carregarPerfil();
     abrirSetup();
   });
@@ -590,12 +602,6 @@ export async function criarTreinoVisual(el) {
   if (botaoBoasVindas) botaoBoasVindas.addEventListener('click', usarBoasVindas);
   if (blocoSelect) blocoSelect.addEventListener('change', atualizarSetup);
   if (origemSelect) origemSelect.addEventListener('change', atualizarSetup);
-  if (detalheSalvar) {
-    detalheSalvar.addEventListener('toggle', () => {
-      if (detalheSalvar.open) montarSalvarCampeao();
-    });
-    botaoSalvarSlot?.addEventListener('click', salvarCampeaoNoSlot);
-  }
 
   document.addEventListener('keydown', (e) => {
     if (professor.ativo()) return; // o professor captura o teclado da partida

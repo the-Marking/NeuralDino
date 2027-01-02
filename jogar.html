@@ -366,6 +366,9 @@
         .palco, .lateral { display: contents; }
         #hud-partida { display: flex; order: 1; }
         .moldura { order: 2; }
+        /* treino: no celular o setup volta para BAIXO do canvas (coluna única) */
+        .treino-lado { grid-template-columns: 1fr; }
+        .treino-lado #setup-treino { width: auto; max-height: none; }
         .toque, .barra-boost { order: 3; }
         .linha-controles { order: 4; }
         .lateral > .painel-mini:last-child { order: 5; }
@@ -568,6 +571,12 @@
         padding: 12px;
         margin-top: 12px;
       }
+      /* pedido do dono (01/01/2027): canvas do treino AO LADO do setup, como o
+         palco dos modos de jogo. Coluna do setup é `auto`: com o painel
+         escondido ela colapsa e o canvas volta a ocupar a largura toda. */
+      .treino-lado { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; align-items: start; }
+      .treino-lado .moldura { margin: 0; }
+      .treino-lado #setup-treino { width: 400px; margin-top: 0; max-height: 78vh; overflow: auto; }
       .painel-setup h2, .painel-setup summary {
         font-family: var(--pixel);
         font-size: 10px;
@@ -879,12 +888,15 @@
 
       <!-- ===== ABA: TREINO AO VIVO ===== -->
       <section id="secao-treino" aria-label="Live training" data-i18n-aria="secaoTreino" hidden>
-        <div class="moldura">
-          <canvas id="tela" width="1320" height="640" aria-label="Population of dinos training" data-i18n-aria="canvasTreino"></canvas>
-        </div>
+        <!-- canvas ao LADO do setup (pedido do dono, 01/01/2027): o setup
+             escondido colapsa a coluna (track auto) e o canvas volta a ocupar tudo -->
+        <div class="treino-lado">
+          <div class="moldura">
+            <canvas id="tela" width="1320" height="640" aria-label="Population of dinos training" data-i18n-aria="canvasTreino"></canvas>
+          </div>
 
-        <!-- F6a: treino pago — 1 moeda por geração, bloco adiantado -->
-        <section id="setup-treino" class="painel-setup" hidden>
+          <!-- F6a: treino pago — 1 moeda por geração, bloco adiantado -->
+          <section id="setup-treino" class="painel-setup" hidden>
           <h2 data-i18n="setupTreinoTitulo">Paid training — 1 coin per generation</h2>
           <div class="setup-grid">
             <label>
@@ -907,8 +919,14 @@
               <span data-i18n="rotBloco">Generation block</span>
               <select id="treino-bloco"></select>
             </label>
+            <label>
+              <span data-i18n="rotSlotDestino">Slot</span>
+              <select id="treino-slot"></select>
+            </label>
           </div>
           <p id="treino-resumo" class="setup-resumo"></p>
+          <p class="setup-resumo" data-i18n="treinoAutoSave">When the block ends (or you start a new training), the champion goes to the slot chosen here, automatically.</p>
+          <p id="treino-salvo-aviso" class="setup-resumo" hidden></p>
           <div class="barra" style="margin-top:8px">
             <button id="treino-comecar" type="button" data-i18n="comecarTreino">Start training</button>
             <button id="treino-continuar" type="button" hidden data-i18n="continuarTreino">Continue current training (paid)</button>
@@ -961,25 +979,7 @@
             </div>
           </div>
         </section>
-
-        <!-- F6a: salvar o campeão num slot do perfil (grátis) -->
-        <details id="salvar-campeao" class="painel-setup" style="margin-top:12px">
-          <summary data-i18n="salvarCampeaoTitulo">Save champion to a slot</summary>
-          <div class="setup-grid">
-            <label>
-              <span data-i18n="rotNomeBot">Bot name</span>
-              <input type="text" id="slot-nome" maxlength="24" />
-            </label>
-            <label>
-              <span data-i18n="rotSlotDestino">Slot</span>
-              <select id="slot-destino"></select>
-            </label>
-          </div>
-          <div class="barra" style="margin-top:8px">
-            <button id="slot-salvar" type="button" data-i18n="salvarSlotBotao">Save</button>
-          </div>
-          <p id="slot-aviso" class="setup-resumo" hidden></p>
-        </details>
+        </div><!-- /treino-lado -->
 
         <div class="barra" style="margin-top:12px">
           <button id="pausar" type="button" data-i18n="pausarRotulo">Pause</button>
